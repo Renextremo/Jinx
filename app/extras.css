@@ -1,0 +1,3487 @@
+/* ==========================================================================
+   JINX! extras
+   --------------------------------------------------------------------------
+   Styles for the features added on top of the game:
+
+     1. Toasts         - pop-up notices (achievements, daily gift)
+     2. Daily gift     - the wiggling present in the top bar
+     3. Arena extras   - drumroll, Hot/Warm/Cold, reactions, leave button
+     4. Chat           - lobby and results chat
+     5. How to Play    - steps and the animated example
+     6. Profile extras - stats, recent games, achievements
+   ========================================================================== */
+
+/* 1. TOASTS ---------------------------------------------------------------- */
+.toaster {
+  pointer-events: none;
+  position: fixed;
+  top: 0.75rem;
+  left: 50%;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  width: min(100% - 1.5rem, 26rem);
+  translate: -50% 0;
+}
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  width: 100%;
+  padding: 0.6rem 0.8rem;
+  border: 3px solid var(--color-jinx-ink);
+  border-radius: 18px;
+  background: linear-gradient(180deg, #43207a, #2b1250);
+  box-shadow:
+    0 6px 0 var(--color-jinx-ink),
+    0 14px 30px -8px #000c;
+  animation: toast-in 0.5s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.toast-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.8rem;
+  height: 2.8rem;
+  border: 3px solid var(--color-jinx-ink);
+  border-radius: 14px;
+  background: var(--color-jinx-yellow);
+  color: var(--color-jinx-ink);
+}
+.toast-title {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 400;
+  color: #fff;
+}
+.toast-body {
+  display: block;
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: var(--color-jinx-lavender);
+}
+.toast-flies {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  color: var(--color-jinx-yellow);
+}
+
+/* 2. DAILY GIFT -------------------------------------------------------------- */
+.gift-btn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.9rem;
+  height: 2.9rem;
+  margin-top: 0.15rem;
+  border: 3px solid var(--color-jinx-ink);
+  border-radius: 50%;
+  background: var(--color-jinx-yellow);
+  box-shadow: 0 4px 0 var(--color-jinx-ink);
+  cursor: pointer;
+  animation: gift-wiggle 2.4s ease-in-out infinite;
+}
+.gift-dot {
+  position: absolute;
+  top: -0.2rem;
+  right: -0.2rem;
+  width: 0.85rem;
+  height: 0.85rem;
+  border: 2px solid var(--color-jinx-ink);
+  border-radius: 50%;
+  background: #e03a3a;
+}
+
+/* 3. ARENA EXTRAS -------------------------------------------------------------- */
+
+/* The shaky moment before the words appear. */
+.bubble.is-drum {
+  background: #efe3ff;
+  animation: drum 0.12s linear infinite;
+}
+
+/* "Fixed from ..." under a word that autocorrect changed. */
+.bubble-fixed {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.75rem;
+  font-weight: 900;
+  color: #6b5a8a;
+}
+
+/* "Hot! / Warm / Cold" after a miss. */
+.heat {
+  display: inline-block;
+  padding: 0.15rem 0.9rem;
+  border: 3px solid var(--color-jinx-ink);
+  border-radius: 999px;
+  box-shadow: 0 4px 0 var(--color-jinx-ink);
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  color: var(--color-jinx-ink);
+  animation: heat-pop 0.5s cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+.heat-2 {
+  background: #ff8a5c;
+}
+.heat-1 {
+  background: var(--color-jinx-yellow);
+}
+.heat-0 {
+  background: #8fd3ff;
+}
+
+/* The dot between two words in the history, colored the same way. */
+.heat-dot {
+  font-size: 1.4rem;
+  line-height: 0.6;
+}
+.heat-dot.heat-2 {
+  background: none;
+  color: #ff8a5c;
+}
+.heat-dot.heat-1 {
+  background: none;
+  color: var(--color-jinx-yellow);
+}
+.heat-dot.heat-0 {
+  background: none;
+  color: #8fd3ff;
+}
+
+.arena-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+.emote-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.emote-btn {
+  padding: 0.3rem 0.7rem;
+  border: 3px solid var(--color-jinx-ink);
+  border-radius: 999px;
+  background: #fbf7ff;
+  box-shadow: 0 3px 0 var(--color-jinx-ink);
+  color: var(--color-jinx-ink);
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: transform 0.15s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+.emote-btn:hover {
+  transform: translateY(-2px) rotate(-3deg);
+}
+.emote-btn:active {
+  transform: translateY(2px) scale(0.95);
+}
+
+/* A reaction floating up next to a frog. */
+.emote-sticker {
+  position: absolute;
+  bottom: 2.4rem;
+  z-index: 6;
+  padding: 0.2rem 0.75rem;
+  border: 3px solid var(--color-jinx-ink);
+  border-radius: 14px;
+  background: var(--color-jinx-yellow);
+  box-shadow: 0 4px 0 var(--color-jinx-ink);
+  color: var(--color-jinx-ink);
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  white-space: nowrap;
+  animation: sticker 2.6s ease-out forwards;
+}
+.emote-sticker.is-left {
+  right: 4%;
+}
+.emote-sticker.is-right {
+  left: 4%;
+}
+
+/* 4. CHAT ----------------------------------------------------------------------- */
+.chat-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  height: 12rem;
+  overflow-y: auto;
+  padding: 0.5rem;
+  border: 3px solid var(--color-jinx-ink);
+  border-radius: 16px;
+  background: #120622;
+}
+.chat-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  animation: history-in 0.35s ease-out;
+}
+.chat-line .frog-face {
+  border-width: 2px;
+}
+.chat-name {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 0.9rem;
+  color: #c9b6ea;
+}
+.chat-line.is-mine .chat-name {
+  color: var(--color-jinx-yellow);
+}
+.chat-text {
+  display: block;
+  overflow-wrap: anywhere;
+  font-weight: 700;
+  color: #fff;
+}
+
+/* 5. HOW TO PLAY ------------------------------------------------------------------ */
+.how-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 1.4rem 1rem;
+  padding-top: 0.8rem;
+}
+.how-step {
+  padding-top: 1.6rem;
+  animation: seat-in 0.6s cubic-bezier(0.3, 1.5, 0.5, 1) var(--delay, 0s)
+    backwards;
+}
+.how-number {
+  position: absolute;
+  top: -1.1rem;
+  left: 1rem;
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  border: 3px solid var(--color-jinx-ink);
+  border-radius: 50%;
+  background: var(--color-jinx-yellow);
+  box-shadow: 0 3px 0 var(--color-jinx-ink);
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  color: var(--color-jinx-ink);
+}
+.how-demo {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-around;
+  gap: 1rem;
+  min-height: 17rem;
+}
+.how-demo .actor {
+  width: min(42%, 15rem);
+}
+.how-demo .bubble {
+  width: 100%;
+}
+.how-demo-middle {
+  position: absolute;
+  left: 50%;
+  top: 45%;
+  display: grid;
+  place-items: center;
+  gap: 0.5rem;
+  translate: -50% -50%;
+}
+.how-jinx {
+  font-family: var(--font-display);
+  font-size: clamp(2.5rem, 9vw, 4rem);
+  color: var(--color-jinx-yellow);
+  -webkit-text-stroke: 0.06em var(--color-jinx-ink);
+  paint-order: stroke fill;
+  text-shadow: 0 0.08em 0 var(--color-jinx-ink);
+  animation: heat-pop 0.6s cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+
+/* 6. PROFILE EXTRAS ---------------------------------------------------------------- */
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  gap: 0.6rem;
+}
+.stat {
+  padding: 0.55rem 0.7rem;
+  border: 3px solid var(--color-jinx-ink);
+  border-radius: 14px;
+  background: #2b1250;
+}
+.stat-value {
+  font-family: var(--font-display);
+  font-size: 1.7rem;
+  line-height: 1.1;
+  color: var(--color-jinx-yellow);
+}
+.history-game {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.45rem 0.6rem;
+  border: 3px solid var(--color-jinx-ink);
+  border-radius: 14px;
+  background: #2b1250;
+  color: #fff;
+}
+.achievement-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: 0.7rem;
+}
+.achievement {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.6rem;
+  border: 3px solid var(--color-jinx-ink);
+  border-radius: 16px;
+  background: #1f1136;
+  color: #9a8bb8;
+}
+.achievement-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.6rem;
+  height: 2.6rem;
+  border: 3px solid var(--color-jinx-ink);
+  border-radius: 12px;
+  background: #33264d;
+}
+.achievement-icon svg {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+.achievement-name {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  color: #d9c8f5;
+}
+.achievement.is-done {
+  background: #3d3410;
+  color: var(--color-jinx-lavender);
+}
+.achievement.is-done .achievement-icon {
+  background: var(--color-jinx-yellow);
+  color: var(--color-jinx-ink);
+}
+.achievement.is-done .achievement-name {
+  color: #fff;
+}
+
+/* KEYFRAMES ------------------------------------------------------------------------- */
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-24px) scale(0.85);
+  }
+}
+@keyframes gift-wiggle {
+  0%,
+  70%,
+  100% {
+    rotate: 0deg;
+  }
+  76% {
+    rotate: -12deg;
+  }
+  82% {
+    rotate: 10deg;
+  }
+  88% {
+    rotate: -6deg;
+  }
+  94% {
+    rotate: 4deg;
+  }
+}
+@keyframes drum {
+  0%,
+  100% {
+    transform: translate(-2px, 1px) rotate(-1.5deg);
+  }
+  50% {
+    transform: translate(2px, -1px) rotate(1.5deg);
+  }
+}
+@keyframes heat-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.3) rotate(-12deg);
+  }
+}
+@keyframes sticker {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.6);
+  }
+  12% {
+    opacity: 1;
+    transform: translateY(0) scale(1.1);
+  }
+  20% {
+    transform: scale(1);
+  }
+  80% {
+    opacity: 1;
+    transform: translateY(-6px);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-16px);
+  }
+}
+
+/* ---- Spectating: watching other teams live (Spectate.tsx) ----------------------- */
+
+/* The red "LIVE" badge with a blinking dot. */
+.live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.2rem 0.85rem;
+  border: 3px solid var(--color-jinx-ink);
+  border-radius: 999px;
+  background: #e03a3a;
+  box-shadow: 0 4px 0 var(--color-jinx-ink);
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  color: #fff;
+}
+.live-pill i {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: #fff;
+  animation: live-blink 1.2s ease-in-out infinite;
+}
+@keyframes live-blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+/* The row of matches you can pick from. */
+.watch-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+.watch-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.6rem;
+  padding: 0.25rem 0.75rem;
+  border: 3px solid var(--color-jinx-ink);
+  border-radius: 14px;
+  background: #2b1250;
+  box-shadow: 0 4px 0 var(--color-jinx-ink);
+  font-weight: 900;
+  color: var(--color-jinx-lavender);
+  transition:
+    transform 0.12s,
+    background 0.12s;
+}
+.watch-tab:hover {
+  transform: translateY(-2px);
+}
+.watch-tab:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 var(--color-jinx-ink);
+}
+.watch-tab.is-on {
+  background: var(--color-jinx-yellow);
+  color: var(--color-jinx-ink);
+}
+.watch-tab.is-auto {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: 0.04em;
+}
+.watch-tab-team {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.watch-tab-vs {
+  font-family: var(--font-display);
+  font-weight: 400;
+  opacity: 0.7;
+}
+.watch-tab .frog-face {
+  width: 1.7rem;
+  height: 1.7rem;
+}
+
+/* The match itself: the two teams side by side (stacked on smaller screens). */
+.watch-match {
+  display: grid;
+  gap: 1rem;
+  animation: bubble-in 0.45s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+@media (min-width: 960px) {
+  .watch-match {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+.watch-pond {
+  position: relative;
+  padding: 0.75rem 0.75rem 0;
+  border: 4px solid var(--color-jinx-ink);
+  border-radius: 26px;
+  background: linear-gradient(#24104a, #170a30);
+  box-shadow: 0 6px 0 var(--color-jinx-ink);
+  transition: box-shadow 0.3s;
+}
+.watch-pond.is-leading {
+  box-shadow:
+    0 6px 0 var(--color-jinx-ink),
+    0 0 0 4px var(--color-jinx-yellow),
+    0 0 40px -6px var(--color-jinx-yellow);
+}
+.watch-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem 0.6rem;
+  text-align: center;
+}
+
+/* A smaller pond than your own game, so two fit on the screen. */
+.scene.is-compact {
+  min-height: clamp(17rem, 42vh, 23rem);
+  overflow: hidden;
+  border-radius: 0 0 22px 22px;
+}
+.scene.is-compact .actor-body {
+  width: min(100%, 9rem);
+}
+.scene.is-compact .bubble {
+  min-height: 4.4rem;
+  padding: 0.4rem;
+}
+.scene.is-compact .bubble-word {
+  font-size: 1.15rem;
+}
+.scene.is-compact .actor-name {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 0.8rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.scene.is-compact .prompt {
+  font-size: clamp(1.05rem, 2.2vw, 1.3rem);
+}
+.scene.is-compact {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) minmax(0, 1fr);
+}
+.scene.is-compact .history {
+  max-height: 9rem;
+}
+.scene.is-compact .history-word {
+  max-width: 48%;
+  padding: 0.05rem 0.4rem;
+  font-size: 0.78rem;
+}
+@media (max-width: 640px) {
+  .scene.is-compact {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+/* The "JINX!" stamp that slams onto a pond when that team matches. */
+.watch-stamp {
+  pointer-events: none;
+  position: absolute;
+  top: 32%;
+  left: 50%;
+  z-index: 6;
+  padding: 0.1rem 1rem;
+  border: 4px solid var(--color-jinx-ink);
+  border-radius: 18px;
+  background: var(--color-jinx-yellow);
+  box-shadow: 0 6px 0 var(--color-jinx-ink);
+  font-family: var(--font-display);
+  font-size: clamp(2.2rem, 6vw, 3.4rem);
+  color: var(--color-jinx-ink);
+  translate: -50% 0;
+  rotate: -8deg;
+  animation: stamp-in 0.5s cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+@keyframes stamp-in {
+  from {
+    scale: 2.4;
+    opacity: 0;
+  }
+}
+
+[data-low-power="true"] .live-pill i,
+[data-low-power="true"] .watch-stamp,
+[data-low-power="true"] .watch-match {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .live-pill i,
+  .watch-stamp,
+  .watch-match {
+    animation: none;
+  }
+}
+
+/* ---- Name tags under the frogs: profile picture + name ------------------------- */
+.actor-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  max-width: 100%;
+  padding: 0.15rem 0.75rem 0.15rem 0.2rem;
+}
+.nametag-pic {
+  width: 1.9rem;
+  height: 1.9rem;
+  border-width: 2.5px;
+  box-shadow: none;
+}
+.nametag-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.scene.is-compact .nametag-pic {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+/* ---- The "Enter" arrow button on the word bubble -------------------------------- */
+.bubble-go {
+  display: grid;
+  place-items: center;
+  min-width: 2.8rem;
+}
+.bubble-go svg {
+  width: 1.6rem;
+  height: 1.6rem;
+  stroke-width: 3;
+}
+
+/* ---- SKIP (playing alone against bots) ------------------------------------------ */
+.skip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.45rem;
+  padding: 0.2rem 0.9rem;
+  border: 3px solid var(--color-jinx-ink);
+  border-radius: 999px;
+  background: var(--color-jinx-purple);
+  box-shadow: 0 4px 0 var(--color-jinx-ink);
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  color: #fff;
+  cursor: pointer;
+  transition: transform 0.15s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+.skip-btn:hover {
+  transform: translateY(-2px);
+}
+.skip-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 var(--color-jinx-ink);
+}
+.skip-btn:disabled {
+  opacity: 0.6;
+}
+.skip-btn svg {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+.ribbon .skip-btn {
+  display: flex;
+  margin: 0.45rem auto 0;
+}
+
+/* ---- Points! ---------------------------------------------------------------------- */
+/* Reward numbers roll up, then pop. */
+.count-up {
+  display: inline-block;
+  font-variant-numeric: tabular-nums;
+}
+.count-up.is-done {
+  animation: count-pop 0.45s cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+@keyframes count-pop {
+  40% {
+    scale: 1.35;
+    rotate: -4deg;
+  }
+}
+
+.bonus-badge {
+  display: inline-block;
+  margin: -0.25rem auto 0.75rem;
+  padding: 0.15rem 0.8rem;
+  border: 3px solid var(--color-jinx-ink);
+  border-radius: 999px;
+  background: #4fc46a;
+  box-shadow: 0 4px 0 var(--color-jinx-ink);
+  font-family: var(--font-display);
+  color: var(--color-jinx-ink);
+  rotate: -2deg;
+  animation: stamp-in 0.5s 0.9s cubic-bezier(0.3, 1.8, 0.5, 1) backwards;
+}
+
+/* The Flies counter in the top bar: the number pops and "+N" floats up. */
+.flies-pill {
+  position: relative;
+}
+.flies-bump {
+  display: inline-block;
+  animation: count-pop 0.5s cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+.flies-gain {
+  pointer-events: none;
+  position: absolute;
+  right: -0.4rem;
+  top: 100%;
+  padding: 0 0.5rem;
+  border: 2.5px solid var(--color-jinx-ink);
+  border-radius: 999px;
+  background: var(--color-jinx-yellow);
+  font-size: 0.95rem;
+  color: var(--color-jinx-ink);
+  white-space: nowrap;
+  animation: gain-float 2.2s ease-out forwards;
+}
+@keyframes gain-float {
+  0% {
+    opacity: 0;
+    translate: 0 0.6rem;
+    scale: 0.6;
+  }
+  15% {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1.15;
+  }
+  25% {
+    scale: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    translate: 0 -1.2rem;
+  }
+}
+
+.notice.is-red {
+  color: #ff8a7a;
+}
+
+[data-low-power="true"] .count-up.is-done,
+[data-low-power="true"] .flies-bump,
+[data-low-power="true"] .bonus-badge {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .count-up.is-done,
+  .flies-bump,
+  .bonus-badge,
+  .flies-gain {
+    animation: none;
+  }
+}
+
+/* ---- XP after a match (XpMeter.tsx) ----------------------------------------------- */
+.xp-meter {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin-top: 1.25rem;
+  padding: 0.85rem 1rem 0.85rem 0.75rem;
+  border: 3px solid var(--color-jinx-ink);
+  border-radius: 20px;
+  background: #1a0a33;
+  box-shadow: 0 5px 0 var(--color-jinx-ink);
+  animation: seat-in 0.6s 0.6s cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
+}
+
+/* The level badge: a chunky yellow star with the number in it. */
+.xp-badge {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 4.6rem;
+  height: 4.6rem;
+  color: var(--color-jinx-ink);
+  text-align: center;
+  line-height: 1;
+}
+.xp-badge::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--color-jinx-ink);
+  clip-path: polygon(
+    50% 0%,
+    61% 30%,
+    95% 30%,
+    68% 50%,
+    79% 85%,
+    50% 64%,
+    21% 85%,
+    32% 50%,
+    5% 30%,
+    39% 30%
+  );
+  scale: 1.18;
+  translate: 0 3px;
+}
+.xp-badge::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    #fff3a8,
+    var(--color-jinx-yellow) 55%,
+    #f5b700
+  );
+  clip-path: polygon(
+    50% 0%,
+    61% 30%,
+    95% 30%,
+    68% 50%,
+    79% 85%,
+    50% 64%,
+    21% 85%,
+    32% 50%,
+    5% 30%,
+    39% 30%
+  );
+}
+.xp-badge > * {
+  position: relative;
+  z-index: 1;
+}
+.xp-badge-label {
+  position: absolute !important;
+  bottom: -0.35rem;
+  left: 50%;
+  translate: -50% 0;
+  padding: 0 0.4rem;
+  border: 2px solid var(--color-jinx-ink);
+  border-radius: 999px;
+  background: var(--color-jinx-purple);
+  font-size: 0.6rem;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  line-height: 1.3;
+  color: #fff;
+}
+.xp-badge-number {
+  font-family: var(--font-display);
+  font-size: 1.55rem;
+  translate: 0 0.3rem; /* the middle of a star is a little below its centre */
+}
+.xp-badge.is-up {
+  animation: badge-flip 0.9s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+@keyframes badge-flip {
+  0% {
+    scale: 0.4;
+    rotate: -200deg;
+  }
+  60% {
+    scale: 1.35;
+    rotate: 15deg;
+  }
+}
+
+.xp-track-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.xp-numbers {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 0.3rem;
+  font-weight: 900;
+  font-size: 0.9rem;
+  color: var(--color-jinx-lavender);
+  font-variant-numeric: tabular-nums;
+}
+.xp-gain {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 1.15rem;
+  color: var(--color-jinx-yellow);
+}
+.xp-meter.is-filling .xp-gain {
+  animation: gain-throb 0.35s ease-in-out infinite alternate;
+}
+@keyframes gain-throb {
+  to {
+    scale: 1.12;
+  }
+}
+
+.xp-track {
+  position: relative;
+  height: 1.5rem;
+  overflow: hidden;
+  border: 3px solid var(--color-jinx-ink);
+  border-radius: 999px;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      transparent 0 calc(10% - 2px),
+      #ffffff10 calc(10% - 2px) 10%
+    ),
+    #0e0420;
+}
+.xp-fill {
+  position: relative;
+  height: 100%;
+  min-width: 0.6rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #e9d5ff, #b26bff 45%, #7c2fe0);
+  box-shadow: inset 0 -4px 0 #00000030;
+}
+/* The bright tip at the front edge while filling. */
+.xp-meter.is-filling .xp-fill {
+  box-shadow:
+    inset 0 -4px 0 #00000030,
+    inset -6px 0 8px #fff;
+}
+/* A shine that runs along the bar. */
+.xp-shine {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    transparent 30%,
+    #ffffffaa 50%,
+    transparent 70%
+  );
+  translate: -100% 0;
+  animation: xp-shine 1.6s ease-in-out infinite;
+}
+@keyframes xp-shine {
+  to {
+    translate: 100% 0;
+  }
+}
+/* The white flash when a level fills up. */
+.xp-flash {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  animation: xp-flash 0.7s ease-out forwards;
+}
+@keyframes xp-flash {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* Orbs of XP that fly out of the rewards and into the bar. */
+.xp-orbs {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+}
+.xp-orbs i {
+  position: absolute;
+  left: var(--to);
+  bottom: 0.4rem;
+  width: var(--size);
+  height: var(--size);
+  margin-left: calc(var(--size) / -2);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 35% 35%,
+    #fff,
+    #e9d5ff 40%,
+    #a855f7 75%
+  );
+  box-shadow: 0 0 10px 3px #c084fcaa;
+  opacity: 0;
+  animation: orb-fly 0.85s var(--delay) cubic-bezier(0.5, 0, 0.75, 0.4) forwards;
+}
+@keyframes orb-fly {
+  0% {
+    opacity: 0;
+    translate: var(--from-x) -7rem;
+    scale: 0.4;
+  }
+  20% {
+    opacity: 1;
+    scale: 1.2;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    translate: 0 0;
+    scale: 0.5;
+  }
+}
+
+/* LEVEL UP! */
+.level-up {
+  pointer-events: none;
+  position: absolute;
+  left: 50%;
+  top: -1.4rem;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  translate: -50% 0;
+}
+.level-up-word {
+  padding: 0.1rem 0.9rem;
+  border: 3px solid var(--color-jinx-ink);
+  border-radius: 14px;
+  background: var(--color-jinx-yellow);
+  box-shadow: 0 5px 0 var(--color-jinx-ink);
+  font-family: var(--font-display);
+  font-size: clamp(1.4rem, 5vw, 2rem);
+  color: var(--color-jinx-ink);
+  white-space: nowrap;
+  rotate: -4deg;
+  animation: level-up-in 2.6s cubic-bezier(0.3, 1.8, 0.5, 1) forwards;
+}
+.level-up-flies {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0 0.6rem;
+  border: 2.5px solid var(--color-jinx-ink);
+  border-radius: 999px;
+  background: var(--color-jinx-night);
+  font-family: var(--font-display);
+  color: var(--color-jinx-yellow);
+  animation: level-up-in 2.6s 0.15s cubic-bezier(0.3, 1.8, 0.5, 1) both;
+}
+.level-up-flies svg {
+  width: 1.3rem;
+  height: 1.3rem;
+}
+@keyframes level-up-in {
+  0% {
+    opacity: 0;
+    scale: 0.2;
+    translate: 0 1.5rem;
+  }
+  15% {
+    opacity: 1;
+    scale: 1.15;
+    translate: 0 0;
+  }
+  25% {
+    scale: 1;
+  }
+  80% {
+    opacity: 1;
+    translate: 0 -0.3rem;
+  }
+  100% {
+    opacity: 0;
+    translate: 0 -1rem;
+  }
+}
+/* Stars bursting out in a ring. */
+.level-up-stars {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+}
+.level-up-stars i {
+  position: absolute;
+  width: 1rem;
+  height: 1rem;
+  margin: -0.5rem;
+  background: var(--color-jinx-yellow);
+  clip-path: polygon(
+    50% 0%,
+    61% 35%,
+    98% 35%,
+    68% 57%,
+    79% 91%,
+    50% 70%,
+    21% 91%,
+    32% 57%,
+    2% 35%,
+    39% 35%
+  );
+  rotate: var(--angle);
+  animation: level-star 1.1s cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+}
+.level-up-stars i:nth-child(even) {
+  background: #f0abfc;
+}
+@keyframes level-star {
+  0% {
+    opacity: 1;
+    transform: translateY(0) scale(0.3);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-6.5rem) scale(1.1) rotate(180deg);
+  }
+}
+
+@media (max-width: 480px) {
+  .xp-badge {
+    width: 3.8rem;
+    height: 3.8rem;
+  }
+  .xp-badge-number {
+    font-size: 1.2rem;
+  }
+}
+
+[data-low-power="true"] .xp-meter,
+[data-low-power="true"] .xp-shine,
+[data-low-power="true"] .xp-orbs,
+[data-low-power="true"] .level-up-stars,
+[data-low-power="true"] .xp-meter.is-filling .xp-gain {
+  animation: none;
+  display: none;
+}
+[data-low-power="true"] .xp-meter {
+  display: flex;
+}
+@media (prefers-reduced-motion: reduce) {
+  .xp-shine,
+  .xp-orbs,
+  .level-up-stars {
+    display: none;
+  }
+  .xp-badge.is-up,
+  .xp-meter.is-filling .xp-gain {
+    animation: none;
+  }
+}
+
+/* ---- "Leave the match?" box (LeaveDialog.tsx) ------------------------------------- */
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: #0b0316cc;
+  backdrop-filter: blur(3px);
+  animation: fade-in 0.2s ease-out;
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+.dialog {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  width: min(100%, 26rem);
+  padding: 2.4rem 1.4rem 1.4rem;
+  border: 4px solid var(--color-jinx-ink);
+  border-radius: 26px;
+  background: linear-gradient(#2a1052, #1a0a33);
+  box-shadow:
+    0 8px 0 var(--color-jinx-ink),
+    0 30px 60px -20px #000;
+  text-align: center;
+  animation: bubble-in 0.4s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.dialog-icon {
+  position: absolute;
+  top: -1.9rem;
+  display: grid;
+  place-items: center;
+  width: 3.6rem;
+  height: 3.6rem;
+  border: 4px solid var(--color-jinx-ink);
+  border-radius: 50%;
+  background: #ff8a7a;
+  box-shadow: 0 5px 0 var(--color-jinx-ink);
+  color: var(--color-jinx-ink);
+}
+.dialog-icon svg {
+  width: 1.8rem;
+  height: 1.8rem;
+}
+.dialog-text {
+  font-weight: 800;
+  color: var(--color-jinx-lavender);
+}
+.dialog-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 0.35rem;
+}
+
+/* Flies in the top bar while in a match: just a number, not a shop link. */
+.flies-pill.is-locked {
+  cursor: default;
+}
+
+[data-low-power="true"] .dialog,
+[data-low-power="true"] .dialog-backdrop {
+  animation: none;
+}
+
+/* ---- Lily pads frogs stand on (FrogPad.tsx) --------------------------------------- */
+/* A frog on its pad, for the shop and profile. Same layout as in games. */
+.frog-on-pad {
+  position: relative;
+  display: block;
+  padding-bottom: 12%;
+}
+.frog-on-pad-pad {
+  position: absolute;
+  left: -12%;
+  bottom: 0;
+  z-index: 1;
+  width: 124%;
+  height: auto;
+}
+.frog-on-pad-frog {
+  position: relative;
+  z-index: 2;
+  display: block;
+}
+.tile-art .frog-on-pad {
+  margin-inline: 12%;
+}
+
+/* Moving bits of fancy pads. */
+.fp-twinkle {
+  animation: fp-twinkle 1.8s ease-in-out infinite;
+}
+@keyframes fp-twinkle {
+  50% {
+    opacity: 0.15;
+  }
+}
+.fp-glow {
+  animation: fp-glow 1.6s ease-in-out infinite;
+}
+@keyframes fp-glow {
+  50% {
+    opacity: 0.55;
+  }
+}
+/* Cloud Nine bobs up and down more than a normal pad. */
+.actor-pad.fp-cloud,
+.frog-on-pad-pad.fp-cloud {
+  animation: fp-cloud 2.8s ease-in-out infinite;
+}
+@keyframes fp-cloud {
+  50% {
+    translate: 0 -5px;
+  }
+}
+
+/* How fancy a pad is. */
+.tier {
+  display: inline-block;
+  margin-bottom: 0.35rem;
+  padding: 0 0.6rem;
+  border: 2.5px solid var(--color-jinx-ink);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-jinx-ink);
+}
+.tier-dot {
+  width: 0.7rem;
+  height: 0.7rem;
+  flex: none;
+  border: 2px solid var(--color-jinx-ink);
+  border-radius: 50%;
+}
+.tier-common {
+  background: #c9c3d8;
+}
+.tier-rare {
+  background: #5ad1ff;
+}
+.tier-epic {
+  background: #c084fc;
+}
+.tier-legendary {
+  background: linear-gradient(90deg, #ffe14d, #ff9f1c, #ffe14d);
+  background-size: 200% 100%;
+  animation: legend-shine 2.5s linear infinite;
+}
+@keyframes legend-shine {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* ---- The level number, centred in its star ---------------------------------------- */
+.xp-badge-number {
+  position: absolute !important;
+  left: 50%;
+  /* The fat middle of a five-pointed star sits a little ABOVE the middle
+     of its box (the two bottom points take up the lower part). */
+  top: 46%;
+  margin: 0;
+  line-height: 1;
+  translate: -50% -50%;
+}
+
+[data-low-power="true"] .fp-twinkle,
+[data-low-power="true"] .fp-glow,
+[data-low-power="true"] .fp-cloud,
+[data-low-power="true"] .tier-legendary {
+  animation: none !important;
+}
+[data-low-power="true"] .fp-motion {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fp-twinkle,
+  .fp-glow,
+  .fp-cloud,
+  .tier-legendary {
+    animation: none !important;
+  }
+  .fp-motion {
+    display: none;
+  }
+}
+
+/* ---- Profile pictures with frames (ProfilePicture.tsx, AvatarFrame.tsx) ----------- */
+.avatar-wrap {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  aspect-ratio: 1;
+}
+.avatar-wrap > .avatar {
+  width: 100%;
+  height: 100%;
+}
+/* The frame is bigger than the picture, so its decorations stick out. */
+.avatar-frame {
+  pointer-events: none;
+  position: absolute;
+  left: -20%;
+  top: -20%;
+  width: 140%;
+  height: 140%;
+  overflow: visible;
+}
+.nametag-pic.avatar-wrap > .avatar {
+  border-width: 2px;
+  box-shadow: none;
+}
+
+/* Moving parts of frames. */
+.af-spin,
+.af-spin-slow {
+  transform-box: view-box;
+  transform-origin: 70px 70px;
+  animation: af-spin 9s linear infinite;
+}
+.af-spin-slow {
+  animation-duration: 24s;
+}
+@keyframes af-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+.af-twinkle {
+  animation: fp-twinkle 1.8s ease-in-out infinite;
+}
+.af-pulse {
+  animation: fp-glow 1.8s ease-in-out infinite;
+}
+.af-flicker {
+  transform-box: view-box;
+  transform-origin: 70px 70px;
+  animation: af-flicker 0.5s ease-in-out infinite alternate;
+}
+@keyframes af-flicker {
+  to {
+    scale: 1.04;
+    opacity: 0.85;
+  }
+}
+.af-bob {
+  animation: af-bob 2.4s ease-in-out infinite;
+}
+@keyframes af-bob {
+  50% {
+    translate: 0 -3px;
+  }
+}
+.af-flash {
+  animation: af-flash 1.4s steps(1) infinite;
+}
+@keyframes af-flash {
+  0%,
+  60% {
+    opacity: 1;
+  }
+  65% {
+    opacity: 0.2;
+  }
+  70% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 0.3;
+  }
+}
+[data-low-power="true"]
+  :is(
+    .af-spin,
+    .af-spin-slow,
+    .af-twinkle,
+    .af-pulse,
+    .af-flicker,
+    .af-bob,
+    .af-flash
+  ) {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(
+    .af-spin,
+    .af-spin-slow,
+    .af-twinkle,
+    .af-pulse,
+    .af-flicker,
+    .af-bob,
+    .af-flash
+  ) {
+    animation: none;
+  }
+}
+
+/* ---- Tappable frogs in games ------------------------------------------------------ */
+button.actor-name.is-tappable {
+  cursor: pointer;
+  transition: transform 0.15s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+button.actor-name.is-tappable:hover {
+  transform: translateY(-2px);
+  background: #2b1250;
+}
+.face-btn {
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  transition: transform 0.15s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+.face-btn:hover {
+  transform: scale(1.12);
+}
+.race-faces .face-btn + .face-btn,
+.race-faces .face-btn + .frog-face,
+.race-faces .frog-face + .face-btn {
+  margin-left: -0.6rem;
+}
+
+/* ---- Player card (PlayerCard.tsx) ------------------------------------------------- */
+.player-card {
+  width: min(100%, 30rem);
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  padding: 0 1.2rem 1.3rem;
+}
+.player-card-banner {
+  align-self: stretch;
+  height: 6.5rem;
+  margin: 0 -1.2rem;
+  border-bottom: 4px solid var(--color-jinx-ink);
+  border-radius: 22px 22px 0 0;
+}
+.player-card-pic {
+  width: 6.5rem;
+  margin-top: -3.6rem;
+}
+.player-card-close {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.6rem;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 2.3rem;
+  height: 2.3rem;
+  border: 3px solid var(--color-jinx-ink);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 3px 0 var(--color-jinx-ink);
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  line-height: 1;
+  color: var(--color-jinx-ink);
+  cursor: pointer;
+}
+.card-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  width: 100%;
+}
+.card-stat {
+  padding: 0.45rem 0.3rem;
+  border: 3px solid var(--color-jinx-ink);
+  border-radius: 14px;
+  background: #2b1250;
+}
+.card-stat dt {
+  font-size: 0.7rem;
+  font-weight: 900;
+  color: var(--color-jinx-lavender);
+}
+.card-stat dd {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  color: var(--color-jinx-yellow);
+}
+.card-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.card-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.1rem 0.55rem;
+  border: 2px solid var(--color-jinx-ink);
+  border-radius: 999px;
+  background: #1d0c38;
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: #8f7db3;
+  opacity: 0.6;
+}
+.card-badge svg {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+.card-badge.is-on {
+  background: var(--color-jinx-yellow);
+  color: var(--color-jinx-ink);
+  opacity: 1;
+}
+@media (max-width: 420px) {
+  .card-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ---- Recent games slides (Profile) --------------------------------------------- */
+.history-slide {
+  touch-action: pan-y; /* sideways swipes change the slide */
+  animation: slide-from-right 0.35s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+.history-slide.is-from-right {
+  animation-name: slide-from-left;
+}
+@keyframes slide-from-right {
+  from {
+    opacity: 0;
+    translate: 2.5rem 0;
+  }
+}
+@keyframes slide-from-left {
+  from {
+    opacity: 0;
+    translate: -2.5rem 0;
+  }
+}
+.slide-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: auto;
+  padding-top: 0.9rem;
+}
+.slide-arrow {
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  border: 3px solid var(--color-jinx-ink);
+  border-radius: 50%;
+  background: var(--color-jinx-purple);
+  box-shadow: 0 4px 0 var(--color-jinx-ink);
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  line-height: 1;
+  color: #fff;
+  cursor: pointer;
+  transition: transform 0.15s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+.slide-arrow:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+.slide-arrow:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 var(--color-jinx-ink);
+}
+.slide-arrow:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.slide-dots {
+  display: flex;
+  gap: 0.45rem;
+}
+.slide-dot {
+  width: 0.8rem;
+  height: 0.8rem;
+  padding: 0;
+  border: 2.5px solid var(--color-jinx-ink);
+  border-radius: 999px;
+  background: #3b1a6e;
+  cursor: pointer;
+  transition: width 0.25s;
+}
+.slide-dot.is-on {
+  width: 1.8rem;
+  background: var(--color-jinx-yellow);
+}
+[data-low-power="true"] .history-slide {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .history-slide {
+    animation: none;
+  }
+}
+
+/* The square around your frog (Profile and Shop) cuts off anything that
+   sticks out, like a UFO pad's tractor beam. */
+.frog-stand {
+  overflow: hidden;
+  isolation: isolate;
+}
+
+/* ---- Bracket: titles on one top row, matches spread evenly below ------------------ */
+.bracket {
+  grid-template-rows: auto 1fr;
+}
+.bracket-col {
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid; /* share the two rows of the bracket */
+  gap: 0;
+}
+.bracket-col-title {
+  align-self: end;
+  margin-bottom: 0.6rem;
+}
+.bracket-col-body {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  gap: 0.9rem;
+}
+
+/* ---- Name tags in matches sit a little lower, clear of the lily pad --------------- */
+.actor-name {
+  margin-top: 1.5rem;
+}
+.scene.is-compact .actor-name {
+  margin-top: 1.1rem;
+}
+
+/* ---- Top bar: Home and Back sit side by side on the left ---- */
+.topbar-start {
+  display: flex;
+  align-items: flex-start;
+  gap: clamp(0.4rem, 1.6vw, 0.7rem);
+}
+
+/* Back is a <button>, not a link: drop the browser's button look. */
+button.menu-btn {
+  font: inherit;
+  cursor: pointer;
+}
+
+/* ---- Colored skies: green on Casual, red on Ranked ----
+   Each tint covers the purple sky and appears when SkyTheme.tsx sets
+   data-sky on the <html> tag. Same layout of color clouds as the purple
+   sky in globals.css, just in other colors. */
+.sky-tint {
+  position: absolute;
+  inset: 0;
+  opacity: 0; /* switches instantly, no fade */
+}
+html[data-sky="casual"] .sky-tint-casual,
+html[data-sky="ranked"] .sky-tint-ranked {
+  opacity: 1;
+}
+.sky-tint-casual {
+  background:
+    radial-gradient(60% 45% at 50% 30%, #1f7a4a 0%, transparent 70%),
+    radial-gradient(40% 35% at 12% 78%, #14603aaa 0%, transparent 70%),
+    radial-gradient(38% 34% at 90% 18%, #3f8a2a88 0%, transparent 70%),
+    radial-gradient(55% 45% at 78% 92%, #0f4d3a99 0%, transparent 70%),
+    linear-gradient(180deg, #0c2e1d 0%, #082116 55%, #030d08 100%);
+}
+.sky-tint-ranked {
+  background:
+    radial-gradient(60% 45% at 50% 30%, #8a1f2e 0%, transparent 70%),
+    radial-gradient(40% 35% at 12% 78%, #6e1424aa 0%, transparent 70%),
+    radial-gradient(38% 34% at 90% 18%, #9a3a1f88 0%, transparent 70%),
+    radial-gradient(55% 45% at 78% 92%, #5a0f2a99 0%, transparent 70%),
+    linear-gradient(180deg, #33090f 0%, #24060b 55%, #0d0204 100%);
+}
+
+/* ---- Ranked page layout ----
+   Your rank and the two ways to play fill the page's centered column,
+   under the RANKED title. RULES sits out to the right of it:
+     wide screens    in the empty space beside the page, so the middle
+                     stays perfectly centered
+     medium screens  not enough space beside the page, so RULES becomes a
+                     column inside it, on the right
+     phones          everything in one column, RULES last              */
+.ranked-layout {
+  position: relative;
+  display: grid;
+  gap: 1.5rem;
+}
+.ranked-main {
+  display: grid;
+  gap: 1.5rem;
+  align-content: start;
+}
+@media (min-width: 64rem) and (max-width: 95.99rem) {
+  .ranked-layout {
+    grid-template-columns: minmax(0, 1fr) 17rem;
+    align-items: start;
+  }
+  .ranked-rules {
+    align-self: stretch; /* as tall as your rank + the play cards */
+  }
+}
+@media (min-width: 96rem) {
+  .ranked-rules {
+    position: absolute;
+    top: 0;
+    bottom: 0; /* reaches down to the bottom of the play cards */
+    left: calc(100% + 1.75rem);
+    /* As wide as the space beside the page allows, up to 20rem. */
+    width: min(20rem, (100vw - 100%) / 2 - 3.5rem);
+  }
+}
+.ranked-rules .rule-list li {
+  padding: 0.55rem 0.7rem;
+  border-radius: 14px;
+  background: #ffffff0d;
+}
+
+/* ---- The big rank card ---- */
+.rank-card {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5rem 2.5rem;
+  overflow: hidden;
+  padding: clamp(1.4rem, 4vw, 2.4rem);
+  /* A glow in the rank's own color behind the badge. */
+  background:
+    radial-gradient(70% 90% at 18% 50%, color-mix(in srgb, var(--rank) 30%, transparent), transparent 70%),
+    #1d0c38f2;
+}
+.rank-card-info {
+  display: flex;
+  flex: 1 1 18rem;
+  flex-direction: column;
+  gap: 0.7rem;
+  min-width: 0;
+}
+.rank-card-label {
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+.rank-card-name {
+  font-family: var(--font-display);
+  font-size: clamp(2.4rem, 7vw, 3.6rem);
+  line-height: 1;
+  color: var(--rank);
+  /* A chunky ink outline, like the page titles. */
+  text-shadow:
+    3px 3px 0 #12051f, -3px 3px 0 #12051f, 3px -3px 0 #12051f,
+    -3px -3px 0 #12051f, 0 7px 0 #12051f,
+    0 0 28px color-mix(in srgb, var(--rank) 55%, transparent);
+}
+.rank-card-points {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-weight: 800;
+}
+.rank-card-points strong {
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  font-weight: 400;
+  color: #fff;
+}
+.rank-bar {
+  height: 1.4rem;
+}
+.rank-bar .bar-fill {
+  position: relative;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--rank) 55%, #fff), var(--rank) 60%, color-mix(in srgb, var(--rank) 70%, #12051f));
+}
+/* A shine that sweeps across the bar now and then. */
+.rank-bar .bar-fill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, #ffffff88 50%, transparent 70%);
+  background-size: 250% 100%;
+  animation: rank-shine 3.2s ease-in-out infinite;
+}
+@keyframes rank-shine {
+  0%, 40% { background-position: 150% 0; }
+  100% { background-position: -100% 0; }
+}
+
+/* The badge: a shield in the rank color, floating, with rays behind it. */
+.rank-badge {
+  position: relative;
+  flex: none;
+  width: clamp(9rem, 26vw, 12.5rem);
+  aspect-ratio: 100 / 110;
+}
+.rank-badge-rays {
+  position: absolute;
+  inset: -28%;
+  border-radius: 50%;
+  background: repeating-conic-gradient(color-mix(in srgb, var(--rank) 35%, transparent) 0deg 10deg, transparent 10deg 30deg);
+  mask: radial-gradient(closest-side, #000 35%, transparent 100%);
+  animation: rank-rays 24s linear infinite;
+}
+.rank-badge svg {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 7px 0 #12051f);
+  animation: rank-float 3.6s ease-in-out infinite;
+}
+@keyframes rank-rays {
+  to { rotate: 360deg; }
+}
+@keyframes rank-float {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -7px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rank-badge-rays,
+  .rank-badge svg,
+  .rank-bar .bar-fill::after { animation: none; }
+}
+html[data-low-power="true"] .rank-badge-rays,
+html[data-low-power="true"] .rank-badge svg,
+html[data-low-power="true"] .rank-bar .bar-fill::after { animation: none; }
+/* On phones the badge sits above the text, so the text is centered too. */
+@media (max-width: 40rem) {
+  .rank-card-info { text-align: center; }
+}
+
+/* ---- Top bar on phones ----
+   With Home and Back on the left there isn't room for every button in one
+   line, so on small screens the bar becomes two lines:
+     line 1: Home, Back ............ gift, Flies
+     line 2: ........ Profile, Friends, Shop, Settings
+   "display: contents" lets the buttons inside the menu join the bar's own
+   lines, and the invisible ::after (100% wide) is the line break. */
+@media (max-width: 480px) {
+  .topbar:has(.topbar-start) {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    row-gap: 0.7rem;
+  }
+  .topbar:has(.topbar-start) .topbar-nav {
+    display: contents;
+  }
+  .topbar:has(.topbar-start) .topbar-start {
+    margin-right: auto;
+  }
+  .topbar:has(.topbar-start) .menu-btn:not(.topbar-start .menu-btn) {
+    order: 2;
+  }
+  .topbar:has(.topbar-start)::after {
+    content: "";
+    flex-basis: 100%;
+    order: 1;
+  }
+}
+
+/* RULES fills its full height: the rules share the space evenly. */
+@media (min-width: 64rem) {
+  .ranked-rules {
+    display: flex;
+    flex-direction: column;
+  }
+  .ranked-rules .rule-list {
+    flex: 1;
+    grid-auto-rows: 1fr;
+  }
+  .ranked-rules .rule-list li {
+    font-size: 1.05rem;
+  }
+  .ranked-rules .rule-list svg {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+}
+
+/* ---- VS BOTS / VS PLAYERS cards: bigger icon, title and text.
+   The buttons keep their size. ---- */
+.ranked-play {
+  gap: 1.1rem;
+  padding-block: clamp(1.4rem, 3.5vw, 2.2rem);
+}
+.ranked-play .hub-icon {
+  width: 7rem;
+  height: 7rem;
+  border-radius: 34px;
+}
+.ranked-play .hub-icon svg {
+  width: 3.6rem;
+  height: 3.6rem;
+}
+.ranked-play .panel-title {
+  font-size: clamp(1.9rem, 4vw, 2.4rem);
+}
+.ranked-play-text {
+  max-width: 26rem;
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.45;
+  opacity: 0.85;
+}
+.ranked-play .push {
+  margin-top: auto;
+}
+
+/* ---- Buttons that never miss a press ----
+   Why presses got lost: a click only counts if you press AND let go on the
+   same button. Our buttons jump down when pressed (that's the bouncy
+   feel). If you pressed near their top edge, the button moved away from
+   under the pointer, you let go on the background, and the browser
+   ignored the click: the button bounced but nothing happened.
+
+   The fix: an invisible "catch area" that is part of the button but does
+   not move, reaching up over the space the button leaves behind.        */
+
+/* Big push buttons (PLAY NOW, HOST, JOIN...): only the colored cap moves,
+   so the catch area sits on the still base, as high as the lifted cap. */
+.push::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--lift) * -1 - 8px) -4px -4px;
+  border-radius: 999px;
+}
+
+/* Lily pads on the home screen: the drawing lifts and squishes inside
+   the link, so the link's catch area covers that movement. */
+.pad::after {
+  content: "";
+  position: absolute;
+  inset: -16px -8px -8px;
+}
+
+/* Small buttons move as a whole. While held down, their catch area grows
+   upward by more than they moved, so letting go still lands on them. */
+.btn,
+.menu-btn,
+.emote-btn,
+.skip-btn,
+.slide-arrow,
+.bubble-go,
+.watch-tab,
+.share-btn {
+  position: relative;
+}
+.btn:active::after,
+.menu-btn:active::after,
+.tile:active::after,
+.gift-btn:active::after,
+.emote-btn:active::after,
+.skip-btn:active::after,
+.slide-arrow:active::after,
+.bubble-go:active::after,
+.watch-tab:active::after,
+.share-btn:active::after {
+  content: "";
+  position: absolute;
+  inset: -14px -6px -6px;
+}
+
+/* ---- The Casual page ----
+   Wide screens: two columns (join by code, host, how to play | open rooms).
+   Phones: one column. */
+.page-wide {
+  width: min(100% - 1.5rem, 84rem);
+}
+.casual-layout {
+  display: grid;
+  gap: 1.25rem;
+  grid-template-areas: "side" "rooms";
+}
+.casual-side { grid-area: side; display: grid; gap: 1.25rem; align-content: start; }
+.casual-rooms { grid-area: rooms; }
+@media (min-width: 56rem) {
+  .casual-layout {
+    grid-template-columns: 22rem minmax(0, 1fr);
+    grid-template-areas: "side rooms";
+    align-items: start;
+  }
+}
+
+/* "Got a code?": a yellow-edged card, with the box and JOIN side by side. */
+.casual-code {
+  display: grid;
+  gap: 0.9rem;
+  border-color: var(--color-jinx-ink);
+  box-shadow:
+    0 8px 0 var(--color-jinx-ink),
+    inset 0 0 0 3px #ffe14d55;
+}
+.casual-code {
+  justify-items: center;
+  text-align: center;
+}
+.casual-code-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.9rem;
+  width: 100%;
+}
+.casual-code .code-input {
+  flex: 1 1 9rem;
+  min-width: 0;
+  max-width: none;
+  font-size: 1.9rem;
+  letter-spacing: 0.25em;
+}
+
+/* Host a room: everything centered, icon on top. */
+.casual-host {
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+  text-align: center;
+}
+.casual-host .hub-icon {
+  width: 4.2rem;
+  height: 4.2rem;
+  border-radius: 22px;
+}
+.casual-host .hub-icon svg { width: 2.2rem; height: 2.2rem; }
+.casual-host .push { margin-top: 0.3rem; }
+
+
+
+/* Open rooms */
+.casual-rooms {
+  display: grid;
+  gap: 0.6rem;
+  align-content: start;
+}
+.casual-rooms-head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.rooms-count {
+  display: grid;
+  place-items: center;
+  min-width: 2rem;
+  height: 2rem;
+  padding: 0 0.5rem;
+  border: 3px solid var(--color-jinx-ink);
+  border-radius: 999px;
+  background: #4fc46a;
+  color: var(--color-jinx-ink);
+  font-family: var(--font-display);
+}
+.room-list {
+  display: grid;
+  gap: 0.7rem;
+  max-height: 34rem;
+  margin-top: 0.4rem;
+  padding: 0.3rem 0.4rem 0.6rem 0.1rem;
+  overflow-y: auto;
+}
+.room-empty {
+  padding: 2.5rem 1rem;
+  border: 3px dashed #ffffff30;
+  border-radius: 20px;
+  text-align: center;
+  font-weight: 800;
+  color: #c9b6ea;
+}
+
+/* One room: the whole row is a button. */
+.room-row {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.7rem 0.9rem;
+  border: 3px solid var(--color-jinx-ink);
+  border-radius: 20px;
+  background: linear-gradient(180deg, #2c1452, #22103f);
+  box-shadow: 0 5px 0 var(--color-jinx-ink), inset 0 2px 0 #ffffff12;
+  color: inherit;
+  text-decoration: none;
+  transition: transform 0.18s cubic-bezier(0.3, 1.7, 0.5, 1), box-shadow 0.18s, background 0.18s;
+}
+.room-row:hover {
+  transform: translateY(-2px);
+  background: linear-gradient(180deg, #3a1a6b, #2a1350);
+  box-shadow: 0 7px 0 var(--color-jinx-ink), inset 0 2px 0 #ffffff18;
+}
+.room-row:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--color-jinx-ink); }
+.room-row:active::after { content: ""; position: absolute; inset: -14px -6px -6px; }
+.room-row { position: relative; }
+.room-watchers {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  margin-left: 0.35rem;
+  font-size: 0.9rem;
+  color: #c9b6ea;
+}
+.room-row-main {
+  display: grid;
+  flex: 1;
+  gap: 0.3rem;
+  min-width: 0;
+}
+.room-row-name {
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  color: #fff;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.room-row-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+.room-code {
+  padding: 0 0.5rem;
+  border-width: 2px;
+  border-radius: 10px;
+  box-shadow: 0 2px 0 var(--color-jinx-ink);
+  font-size: 0.95rem;
+  letter-spacing: 0.12em;
+}
+.room-row-side {
+  display: grid;
+  justify-items: end;
+  gap: 0.3rem;
+  flex: none;
+  font-weight: 800;
+}
+.room-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+  color: #7ee08f;
+}
+.room-status i {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+.room-status.is-playing { color: #ffb14d; }
+.room-status.is-playing i { animation: live-blink 1.2s ease-in-out infinite; }
+@keyframes live-blink { 50% { opacity: 0.25; } }
+.room-players {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  color: #fff;
+}
+.room-players svg { width: 1.1rem; height: 1.1rem; }
+.room-go {
+  padding: 0.1rem 0.7rem;
+  border: 2px solid var(--color-jinx-ink);
+  border-radius: 999px;
+  background: var(--color-jinx-purple);
+  box-shadow: 0 3px 0 var(--color-jinx-ink);
+  font-family: var(--font-display);
+  font-size: 0.85rem;
+  color: #fff;
+}
+.room-row.is-playing .room-go { background: #ffb14d; color: var(--color-jinx-ink); }
+.room-row.is-full .room-go { background: #ffb14d; color: var(--color-jinx-ink); }
+
+/* "You're watching" note above a game you joined late. */
+.watch-banner {
+  width: fit-content;
+  max-width: calc(100% - 1.5rem);
+  margin: 0 auto 0.6rem;
+  padding: 0.35rem 1rem;
+  border: 3px solid var(--color-jinx-ink);
+  border-radius: 999px;
+  background: #ffb14d;
+  box-shadow: 0 4px 0 var(--color-jinx-ink);
+  font-weight: 800;
+  text-align: center;
+  color: var(--color-jinx-ink);
+}
+
+@media (max-width: 30rem) {
+  .room-row { flex-wrap: wrap; }
+  .room-row-side { grid-auto-flow: column; justify-items: start; width: 100%; justify-content: space-between; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .room-status.is-playing i { animation: none; }
+}
+/* The open rooms panel runs as tall as its neighbours. */
+@media (min-width: 56rem) {
+  .casual-rooms { align-self: stretch; grid-template-rows: auto auto 1fr; }
+  .room-list { max-height: none; align-content: start; }
+}
+.casual-code .code-input { flex-basis: 100%; }
+/* A duo game has just one pond to watch: center it. */
+.watch-match:has(> .watch-pond:only-child) {
+  grid-template-columns: minmax(0, 36rem);
+  justify-content: center;
+}
+/* A little more room between the code box and JOIN. */
+.casual-code-form { row-gap: 1.4rem; }
+
+/* ---- The small JINX! logo in the top bar (Casual, Ranked and rooms) ----
+   It sits between the left and right buttons. No bobbing, no frog. */
+.topbar-logo {
+  position: relative;
+  display: none; /* shown only on Casual and Ranked, below */
+  flex: none;
+  width: clamp(5.5rem, 11vw, 8.5rem);
+  margin-inline: auto;
+  align-self: center;
+}
+:is(html[data-page="casual"], html[data-page="ranked"], html[data-page="room"]) .topbar-logo {
+  display: block;
+}
+.topbar-logo .logo-sparkle-box {
+  display: none; /* too tiny to see at this size */
+}
+.topbar-logo:hover {
+  transform: rotate(-3deg) scale(1.05);
+  transition: transform 0.2s;
+}
+/* The menu on the right no longer needs to push itself over. */
+:is(html[data-page="casual"], html[data-page="ranked"], html[data-page="room"]) .topbar .topbar-nav {
+  margin-left: 0;
+}
+/* On wide screens, center the logo on the page itself. (On narrower ones
+   it just sits in the gap between the two button groups.) */
+@media (min-width: 80rem) {
+  .topbar { position: relative; }
+  .topbar-logo {
+    position: absolute;
+    left: 50%;
+    top: 0.9rem;
+    translate: -50% 0;
+  }
+  :is(html[data-page="casual"], html[data-page="ranked"], html[data-page="room"]) .topbar .topbar-nav { margin-left: auto; }
+}
+/* Phones: a smaller logo, so Home, Back, the logo, the gift and the Flies
+   all fit on the first line. */
+@media (max-width: 480px) {
+  :is(html[data-page="casual"], html[data-page="ranked"], html[data-page="room"]) .topbar { column-gap: 0.45rem; }
+  .topbar-logo { width: 4.1rem; }
+}
+
+/* ---- The room lobby ----
+   Wide screens: code + rules | teams (bigger) | tall chat.
+   Medium screens: code + rules | teams, with the chat below the teams.
+   Phones: one column. */
+.lobby-layout {
+  display: grid;
+  gap: 1.25rem;
+  grid-template-areas: "side" "teams" "chat";
+}
+.lobby-side { grid-area: side; display: grid; gap: 1.25rem; align-content: start; }
+.lobby-teams { grid-area: teams; }
+.lobby-chat { grid-area: chat; }
+@media (min-width: 56rem) {
+  .lobby-layout {
+    grid-template-columns: 19rem minmax(0, 1fr);
+    grid-template-areas: "side teams" "side chat";
+    align-items: start;
+  }
+}
+@media (min-width: 80rem) {
+  .lobby-layout {
+    grid-template-columns: 19rem minmax(0, 1fr) 21rem;
+    grid-template-areas: "side teams chat";
+    align-items: stretch;
+  }
+  .lobby-side, .lobby-teams { align-self: start; }
+  /* The chat runs the full height of the row; its list fills the space. */
+  .lobby-chat .chat-list { flex: 1; height: auto; min-height: 26rem; }
+}
+
+/* Code panel: the code, how many frogs, and Copy link underneath. */
+.lobby-code {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  text-align: center;
+}
+.lobby-code .code-chip { font-size: 2.2rem; letter-spacing: 0.12em; }
+
+/* Bigger team boxes and seats. */
+.lobby-teams .team-grid {
+  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+  gap: 1.1rem;
+}
+.lobby-teams .team-card { padding: 1rem; border-radius: 24px; }
+.lobby-teams .team-card-title { font-size: 1.3rem; margin-bottom: 0.7rem; }
+.lobby-teams .seat { min-height: 4.6rem; padding: 0.5rem 0.7rem; gap: 0.8rem; }
+.lobby-teams .seat + .seat { margin-top: 0.6rem; }
+.lobby-teams .seat-name { font-size: 1.3rem; }
+.lobby-teams .seat .frog-face { width: 3.6rem; height: 3.6rem; }
+.lobby-teams .seat-empty { font-size: 1.05rem; }
+
+/* ---- Loading screen between pages (NavLoader.tsx) ----
+   Covers everything with the dark sky. It fades in quickly. */
+.nav-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1.2rem;
+  background: radial-gradient(60% 50% at 50% 45%, #2a1150ee, #0d0518f5);
+  animation: loader-in 0.15s ease-out;
+}
+@keyframes loader-in {
+  from { opacity: 0; }
+}
+/* A seat: frog face, then the name with its tags on the line below. */
+.seat-info {
+  display: grid;
+  flex: 1;
+  gap: 0.2rem;
+  min-width: 0;
+}
+.seat-info .seat-name { flex: none; }
+.seat-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+.seat-tags:empty { display: none; }
+
+/* What went wrong, on the error page (only while developing). */
+.error-details {
+  max-width: min(100%, 44rem);
+  overflow-x: auto;
+  padding: 0.7rem 0.9rem;
+  border: 3px solid var(--color-jinx-ink);
+  border-radius: 14px;
+  background: #12051fcc;
+  font-size: 0.8rem;
+  text-align: left;
+  white-space: pre-wrap;
+  color: #ffb4bd;
+}
+
+/* In a room, the top bar keeps only Home, Back and the logo: no Flies,
+   daily gift or menus. (data-page is written by SkyTheme.tsx.) */
+html[data-page="room"] .topbar-nav {
+  display: none;
+}
+
+/* ---- The room lobby fits one screen (computers and tablets) ----
+   The page is exactly as tall as the window under the top bar, so it never
+   scrolls. The three columns share that height; the START button sits
+   below them. The teams box shrinks its teams to fit, however many there
+   are. (On phones the columns stack and the page scrolls as usual.) */
+.lobby-root {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.lobby-page.page-wide {
+  width: min(100% - 1.5rem, 96rem);
+}
+@media (min-width: 56rem) {
+  .lobby-page {
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - 5.6rem);
+    padding-bottom: 0.6rem;
+    overflow: hidden;
+  }
+  .lobby-root { flex: 1; min-height: 0; }
+  .lobby-layout {
+    flex: 1;
+    min-height: 0;
+    grid-template-columns: 16rem minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) minmax(0, 14rem);
+    align-items: stretch;
+  }
+  .lobby-side { overflow-y: auto; min-height: 0; padding: 0 0.3rem 0.6rem 0; }
+  .lobby-teams { display: flex; flex-direction: column; min-height: 0; }
+  .lobby-chat { min-height: 0; }
+  .lobby-chat .chat-list { flex: 1; height: auto; min-height: 0; }
+  .lobby-teams .team-grid {
+    flex: 1;
+    min-height: 0;
+    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+    /* Each row gets an equal share of the box, but never more than 15rem. */
+    grid-template-rows: repeat(
+      var(--rows),
+      minmax(0, min(15rem, calc((100% - (var(--rows) - 1) * 1rem) / var(--rows))))
+    );
+    gap: 1rem;
+  }
+}
+@media (min-width: 80rem) {
+  .lobby-layout {
+    /* The middle (teams) gets most of the width. */
+    grid-template-columns: 16rem minmax(0, 1fr) 18rem;
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .lobby-chat .chat-list { min-height: 0; }
+}
+
+/* Inside each team box, the seats and faces scale with the box's height
+   (cqh = a hundredth of the team box's height). */
+.lobby-teams .team-card {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr);
+  gap: min(0.6rem, 4cqh);
+  min-height: 0;
+  padding: min(1rem, 6cqh);
+  overflow: hidden;
+  container-type: size;
+}
+@media (max-width: 55.99rem) {
+  .lobby-teams .team-card { container-type: normal; }
+}
+.lobby-teams .team-card-title { font-size: clamp(0.9rem, 11cqh, 1.3rem); margin: 0 0 0 0.25rem; }
+.lobby-teams .seat {
+  min-height: 0;
+  margin: 0 !important;
+  padding: min(0.5rem, 3cqh) 0.7rem;
+}
+.lobby-teams .seat .frog-face {
+  width: clamp(1.8rem, 30cqh, 3.6rem);
+  height: clamp(1.8rem, 30cqh, 3.6rem);
+}
+.lobby-teams .seat-name { font-size: clamp(0.9rem, 12cqh, 1.3rem); }
+.lobby-teams .seat-empty { font-size: clamp(0.8rem, 10cqh, 1.05rem); }
+@media (min-width: 56rem) {
+  .lobby-layout .lobby-teams,
+  .lobby-layout .lobby-chat { align-self: stretch; }
+  .lobby-layout .lobby-side { align-self: stretch; }
+}
+/* A slightly wider left column, and a more compact code and rules panel,
+   so the rules fit without scrolling. */
+@media (min-width: 56rem) {
+  .lobby-layout { grid-template-columns: 18rem minmax(0, 1fr); }
+  .lobby-code { gap: 0.35rem; padding-block: 0.8rem; }
+  .lobby-code .code-chip { font-size: 1.9rem; }
+  .lobby-side > .panel:not(.lobby-code) { gap: 0.7rem; padding-block: 0.9rem; }
+  .lobby-side fieldset { gap: 0.7rem; }
+}
+@media (min-width: 80rem) {
+  .lobby-layout { grid-template-columns: 18rem minmax(0, 1fr) 18rem; }
+}
+@media (min-width: 56rem) {
+  .lobby-side { gap: 0.9rem; }
+  .lobby-root { gap: 0.8rem; }
+  /* START stays big, just a touch smaller than on the home page. */
+  .lobby-root .push-xl .push-cap { font-size: clamp(2rem, 4.6vw, 2.9rem); }
+  .lobby-root #start-help { min-height: 1rem; }
+}
+@media (min-width: 56rem) {
+  .lobby-side { padding-bottom: 0.5rem; }
+  .lobby-side > .panel:not(.lobby-code) { padding-block: 0.75rem; }
+}
+/* START sits a little lower: more space above it, less below. */
+@media (min-width: 56rem) {
+  .lobby-root > section:last-child { margin-top: 1rem; }
+  .lobby-page { padding-bottom: 0.1rem; }
+}
+
+/* ---- The Ranked page fits one screen (computers and tablets) ----
+   The page is exactly as tall as the window under the top bar and never
+   scrolls. Everything inside sizes itself to the window's height ("vh" =
+   a hundredth of the window's height), so it fits on short screens too. */
+@media (min-width: 64rem) {
+  .ranked-page {
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - 5.6rem);
+    padding-bottom: 1rem;
+    overflow: hidden;
+  }
+  .ranked-page > .page-title {
+    margin: 0 0 clamp(0.5rem, 2vh, 1.25rem);
+    font-size: clamp(2.2rem, 7vh, 4.2rem);
+  }
+  .ranked-page .ranked-layout {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .ranked-page .ranked-main {
+    min-height: 0;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: clamp(0.75rem, 2vh, 1.5rem);
+  }
+  .ranked-page .ranked-main > .grid { min-height: 0; }
+
+  /* Rank card */
+  .ranked-page .rank-card {
+    padding: clamp(0.8rem, 2.4vh, 2.4rem) clamp(1rem, 3vw, 2.4rem);
+    gap: 1rem 2rem;
+  }
+  .ranked-page .rank-badge { width: clamp(5.5rem, 17vh, 12.5rem); }
+  .ranked-page .rank-card-info { gap: clamp(0.3rem, 1vh, 0.7rem); }
+  .ranked-page .rank-card-name { font-size: clamp(1.8rem, 5.5vh, 3.6rem); }
+
+  /* VS BOTS / VS PLAYERS: the cards share the space that is left */
+  .ranked-page .ranked-play {
+    min-height: 0;
+    overflow: hidden;
+    gap: clamp(0.4rem, 1.4vh, 1.1rem);
+    padding-block: clamp(0.8rem, 2.4vh, 2.2rem);
+  }
+  .ranked-page .ranked-play .hub-icon {
+    width: clamp(3.6rem, 10vh, 7rem);
+    height: clamp(3.6rem, 10vh, 7rem);
+    border-radius: clamp(18px, 3vh, 34px);
+  }
+  .ranked-page .ranked-play .hub-icon svg {
+    width: clamp(1.9rem, 5vh, 3.6rem);
+    height: clamp(1.9rem, 5vh, 3.6rem);
+  }
+  .ranked-page .ranked-play .panel-title { font-size: clamp(1.4rem, 4vh, 2.4rem); }
+  .ranked-page .ranked-play-text { font-size: clamp(0.85rem, 1.9vh, 1.15rem); }
+
+  /* RULES fills the height next to them */
+  .ranked-page .ranked-rules .rule-list li { font-size: clamp(0.85rem, 1.9vh, 1.05rem); }
+}
+@media (min-width: 64rem) {
+  .ranked-page .rank-badge { width: clamp(5rem, 14vh, 12.5rem); }
+  .ranked-page .rank-card { padding-block: clamp(0.7rem, 2vh, 2.4rem); }
+  .ranked-page .ranked-play { padding-block: clamp(0.7rem, 2vh, 2.2rem); gap: clamp(0.35rem, 1.1vh, 1.1rem); }
+}
+@media (min-width: 64rem) {
+  .ranked-page > .page-title { font-size: clamp(2rem, 6vh, 4.2rem); }
+  .ranked-page { padding-bottom: 0.7rem; }
+}
+/* Don't clip: on wide screens RULES sits outside the page's box, on the side. */
+@media (min-width: 64rem) {
+  .ranked-page { overflow: visible; }
+}
+
+/* The number in the middle of the rank badge: white, chunky, ink edge. */
+.rank-badge-number {
+  font-family: var(--font-display);
+  fill: #fff;
+  stroke: #12051f;
+  stroke-width: 7px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+/* The rank badge stays still (only the light rays behind it turn), so the
+   number never shifts on the frame. */
+.rank-badge svg { animation: none; }
+.rank-badge-number { text-rendering: geometricPrecision; }
+
+/* Two-digit levels (10 and up) get slightly smaller digits so they fit
+   inside the star's middle instead of touching its arms. */
+.xp-badge-number.is-long { font-size: 1.2rem; }
+@media (max-width: 480px) {
+  .xp-badge-number.is-long { font-size: 0.95rem; }
+}
+
+/* ---- A bigger tournament bracket ----
+   Bigger round titles, team rows, frog faces, names and trophy box, so the
+   bracket fills its panel and is easy to read. Phones keep a bit smaller. */
+.bracket {
+  /* Columns share the width evenly; they only scroll sideways if the panel
+     is narrower than 11rem per column. */
+  grid-auto-columns: minmax(11rem, 1fr);
+  gap: 1.25rem;
+}
+.bracket-match { min-width: 0; }
+.bracket-col-title { font-size: 1.3rem; margin-bottom: 0.9rem; }
+.bracket-col-body { gap: 1.2rem; }
+.bracket-match { border-radius: 18px; }
+.bracket-team {
+  gap: 0.65rem;
+  min-height: 3.5rem;
+  padding: 0.45rem 0.75rem;
+  font-size: 1.12rem;
+}
+.bracket-team .frog-face { width: 2.4rem; height: 2.4rem; }
+.bracket-team .frog-face + .frog-face { margin-left: -1.1rem; }
+.bracket-team svg { width: 1.2rem; height: 1.2rem; }
+.bracket-champion {
+  gap: 0.6rem;
+  padding: 1.2rem 1.4rem;
+  border-radius: 22px;
+  font-size: 1.25rem;
+}
+.bracket-champion svg { width: 3rem; height: 3rem; }
+@media (max-width: 640px) {
+  .bracket { grid-auto-columns: minmax(10.5rem, 1fr); gap: 1rem; }
+  .bracket-team { min-height: 3rem; font-size: 1rem; }
+  .bracket-team .frog-face { width: 2rem; height: 2rem; }
+}
+/* Let every part of a column shrink to the column's width (long team
+   names end in "…" instead of pushing into the next column). */
+.bracket-col, .bracket-col-body, .bracket-match, .bracket-team { min-width: 0; }
+.bracket-col-body > * { width: 100%; }
+/* Round columns get more room for team names; the trophy column is narrower. */
+.bracket {
+  grid-template-columns: repeat(var(--rounds, 3), minmax(12.5rem, 1.35fr)) minmax(8rem, 0.75fr);
+}
+.bracket-team { gap: 0.5rem; padding-inline: 0.6rem; font-size: 1.05rem; }
+.bracket-team .frog-face { width: 2.2rem; height: 2.2rem; }
+.bracket-team .frog-face + .frog-face { margin-left: -1.05rem; }
+.bracket-team svg { width: 1rem; height: 1rem; }
+
+/* ---- Team colors (app/lib/team-colors.ts) ----
+   Every team is named after a color, and its bars are painted in it. Each
+   bar gets the color as --team. The color is mixed with a little dark ink
+   so white writing stays easy to read, even on Team Yellow. */
+.race-side,
+.watch-head {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--team, #5b1f9a) 82%, #fff 0%),
+    color-mix(in srgb, var(--team, #5b1f9a) 62%, #12051f)
+  );
+  color: #fff;
+}
+.race-side .race-name,
+.watch-head .race-name {
+  color: #fff;
+  text-shadow: 0 2px 0 #12051f, 0 0 6px #12051f99;
+}
+.race-side .hint,
+.watch-head .hint {
+  color: #ffffffd9;
+  text-shadow: 0 1px 0 #12051f;
+}
+/* The team that already Jinxed keeps its color, with a yellow ring. */
+.race-side.is-done {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--team, #5b1f9a) 82%, #fff 0%),
+    color-mix(in srgb, var(--team, #5b1f9a) 62%, #12051f)
+  );
+}
+.watch-head {
+  border-radius: 14px;
+  padding: 0.35rem 0.6rem;
+}
+
+/* Bracket: each team row has a stripe of its color on the left and a
+   light tint of it behind. */
+.bracket-team {
+  position: relative;
+  padding-left: 1.05rem;
+  background: color-mix(in srgb, var(--team, transparent) 16%, transparent);
+}
+.bracket-team::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 0.45rem;
+  background: var(--team, transparent);
+}
+.bracket-team.is-winner {
+  background: color-mix(in srgb, var(--team, #ffe14d) 34%, transparent);
+}
+.bracket-team.is-you {
+  box-shadow: inset 0 0 0 2px var(--color-jinx-yellow);
+}
+
+/* Waiting room: each team box is tinted with its color, with the color
+   name on a colored tab. */
+.team-card {
+  background: color-mix(in srgb, var(--team, #2b1250) 22%, #241045);
+  border-color: var(--color-jinx-ink);
+}
+.team-card-title {
+  justify-self: start;
+  width: fit-content;
+  padding: 0.05rem 0.7rem;
+  border: 2px solid var(--color-jinx-ink);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--team, #5b1f9a) 70%, #12051f);
+  color: #fff;
+  text-shadow: 0 1px 0 #12051f;
+}
+
+/* =====================================================================
+   THE POND (PondScene.tsx) and the dive between the sky and the pond
+   =====================================================================
+   The pond is always on the page, fixed behind everything, but parked
+   just below the bottom of the screen. On the Casual and Ranked screens
+   (html[data-page="casual" | "ranked"]) it sits in view, and the night sky
+   behind it moves up a little, as if the camera had gone down.
+
+   SkyTheme.tsx sets html[data-dive] for a moment when you go between the
+   home screen and those screens:
+     data-dive="down"  home -> pond: the pond rushes up into view (the
+                       camera dives down), then the page rises in
+     data-dive="up"    pond -> home: the same, backwards
+   Only then are the moves animated; every other change is instant. */
+.pond-scene {
+  position: fixed;
+  inset: 0;
+  z-index: 1; /* above the sky, below the page */
+  overflow: hidden;
+  pointer-events: none;
+  transform: translateY(105%);
+  visibility: hidden;
+}
+.pond-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* Casual rooms share the Casual screen's background too (any room that
+   isn't a ranked game, which keeps its red sky). */
+:is(html[data-page="casual"], html[data-page="ranked"], html[data-page="room"]:not([data-sky="ranked"])) .pond-scene {
+  transform: none;
+  visibility: visible;
+}
+:is(html[data-page="casual"], html[data-page="ranked"], html[data-page="room"]:not([data-sky="ranked"])) #sky {
+  transform: translateY(-22vh);
+}
+
+/* The dive itself: quick, with a strong ease so it feels like a rush. */
+html[data-dive="down"] .pond-scene {
+  transition: transform 0.75s cubic-bezier(0.7, 0, 0.25, 1);
+}
+html[data-dive="up"] .pond-scene {
+  transition:
+    transform 0.75s cubic-bezier(0.7, 0, 0.25, 1),
+    visibility 0s linear 0.75s; /* hide only once it is off screen */
+}
+html[data-dive] #sky {
+  transition: transform 0.75s cubic-bezier(0.7, 0, 0.25, 1);
+}
+/* Speed lines while diving */
+.dive-streaks {
+  position: fixed;
+  inset: -10% 0;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+  background: repeating-linear-gradient(
+    90deg,
+    transparent 0 46px,
+    #ffffff14 46px 48px,
+    transparent 48px 97px,
+    #e9d5ff1f 97px 98px
+  );
+  mask: linear-gradient(transparent, #000 30%, #000 70%, transparent);
+}
+html[data-dive] .dive-streaks {
+  animation: dive-streaks 0.75s ease-out;
+}
+@keyframes dive-streaks {
+  0% { opacity: 0; translate: 0 0; }
+  25% { opacity: 1; }
+  100% { opacity: 0; translate: 0 -30%; }
+}
+html[data-dive="up"] .dive-streaks {
+  animation-name: dive-streaks-up;
+}
+@keyframes dive-streaks-up {
+  0% { opacity: 0; translate: 0 0; }
+  25% { opacity: 1; }
+  100% { opacity: 0; translate: 0 30%; }
+}
+/* After the dive, the page rises into place (or drops in, going home). */
+html[data-dive="down"] main {
+  animation: dive-rise 0.55s 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+}
+html[data-dive="up"] main {
+  animation: dive-drop 0.55s 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+}
+@keyframes dive-rise {
+  from { opacity: 0; transform: translateY(90px); }
+}
+@keyframes dive-drop {
+  from { opacity: 0; transform: translateY(-90px); }
+}
+
+/* ---- Life in the pond ---- */
+/* Lily pads bob gently. */
+.pond-bob {
+  animation: pond-bob 5s ease-in-out var(--delay, 0s) infinite;
+}
+@keyframes pond-bob {
+  50% { transform: translateY(3px); }
+}
+/* Reeds and grass sway (each turns around its own bottom). */
+.pond-sway {
+  transform-box: view-box;
+  animation: pond-sway 4.5s ease-in-out var(--delay, 0s) infinite;
+}
+.pond-sway.is-slow { animation-duration: 6.5s; }
+.pond-sway.is-grass { animation-duration: 3.6s; }
+@keyframes pond-sway {
+  0%, 100% { rotate: -1.6deg; }
+  50% { rotate: 1.8deg; }
+}
+/* The moon's reflection and the little lights shimmer. */
+/* Mist drifts slowly back and forth. */
+.pond-mist {
+  animation: pond-mist 18s ease-in-out infinite alternate;
+}
+@keyframes pond-mist {
+  to { transform: translateX(60px); }
+}
+/* Ripples spread out and fade. */
+.pond-ripple {
+  fill: none;
+  stroke: #cdb8ff;
+  stroke-width: 2;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pond-ripple 7s ease-out var(--delay, 0s) infinite;
+}
+@keyframes pond-ripple {
+  0% { opacity: 0.6; transform: scale(0.2); }
+  60%, 100% { opacity: 0; transform: scale(1.6); }
+}
+/* Fireflies: a warm glowing dot that wanders and blinks. */
+.pond-fireflies {
+  position: absolute;
+  inset: 0;
+}
+.pond-firefly {
+  position: absolute;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background: #f4ff9a;
+  box-shadow:
+    0 0 6px 2px #e8ff6a,
+    0 0 18px 6px #c8f05a66;
+  animation:
+    firefly-blink var(--blink) ease-in-out var(--delay) infinite,
+    firefly-drift-0 var(--drift) ease-in-out var(--delay) infinite alternate;
+}
+.pond-firefly.path-1 {
+  animation-name: firefly-blink, firefly-drift-1;
+}
+.pond-firefly.path-2 {
+  animation-name: firefly-blink, firefly-drift-2;
+}
+@keyframes firefly-blink {
+  0%, 100% { opacity: 0.15; }
+  40%, 60% { opacity: 1; }
+}
+@keyframes firefly-drift-0 {
+  to { translate: 60px -40px; }
+}
+@keyframes firefly-drift-1 {
+  to { translate: -50px -30px; }
+}
+@keyframes firefly-drift-2 {
+  to { translate: 30px 35px; }
+}
+.pond-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(120% 90% at 50% 45%, transparent 55%, #05010cbb 100%);
+}
+
+/* Low power mode / reduced motion: a still pond, and no dive animation. */
+html[data-low-power="true"] .pond-scene *,
+html[data-low-power="true"] .dive-streaks {
+  animation: none !important;
+}
+html[data-low-power="true"] .pond-scene,
+html[data-low-power="true"] #sky {
+  transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pond-scene *,
+  .dive-streaks,
+  html[data-dive] main {
+    animation: none !important;
+  }
+  html[data-dive] .pond-scene,
+  html[data-dive] #sky {
+    transition: none !important;
+  }
+}
+/* At the pond, the page's panels are frosted glass, so the pond shows
+   through softly behind them. */
+:is(html[data-page="casual"], html[data-page="ranked"], html[data-page="room"]:not([data-sky="ranked"])) .panel {
+  background: #1d0c38bf;
+  -webkit-backdrop-filter: blur(7px) saturate(1.1);
+  backdrop-filter: blur(7px) saturate(1.1);
+}
+html[data-low-power="true"]:is([data-page="casual"], [data-page="ranked"]) .panel {
+  background: #1d0c38f2;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* The Ranked page has no RULES column any more: one centered column. */
+@media (min-width: 64rem) {
+  .ranked-page .ranked-layout { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ---- The JINX! title: five letter pictures, each floating on its own ----
+   Laid out on the same 800 x 330 box as before (Logo.tsx places them).
+   Each letter drifts and tilts slowly, like it's floating in space. */
+.logo-letters {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 800 / 330;
+}
+.logo-float {
+  position: absolute;
+  display: block;
+  animation: space-float-0 var(--float, 6s) ease-in-out var(--delay, 0s) infinite;
+  will-change: transform;
+}
+.logo-float.path-1 { animation-name: space-float-1; }
+.logo-float.path-2 { animation-name: space-float-2; }
+.logo-float img {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+  -webkit-user-drag: none;
+  filter: drop-shadow(0 10px 14px #0d051880);
+}
+@keyframes space-float-0 {
+  0%, 100% { transform: translate(0, 0) rotate(-2deg); }
+  33% { transform: translate(1.5%, -5%) rotate(1.5deg); }
+  66% { transform: translate(-1%, 3%) rotate(-0.5deg); }
+}
+@keyframes space-float-1 {
+  0%, 100% { transform: translate(0, 0) rotate(2deg); }
+  40% { transform: translate(-2%, 4%) rotate(-1.5deg); }
+  75% { transform: translate(1%, -4%) rotate(1deg); }
+}
+@keyframes space-float-2 {
+  0%, 100% { transform: translate(0, -2%) rotate(0deg); }
+  50% { transform: translate(0, 4%) rotate(3deg); }
+}
+/* The small logo in the top bar stays still. */
+.topbar-logo .logo-float { animation: none; }
+.topbar-logo .logo-float img { filter: none; }
+html[data-low-power="true"] .logo-float { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .logo-float { animation: none; }
+}
+
+/* 1v1 Duo: the one pair fills the whole teams box, each seat taking half,
+   with bigger faces and names. */
+@media (min-width: 56rem) {
+  .lobby-teams .team-grid.is-duo {
+    grid-template-rows: minmax(0, 1fr);
+  }
+}
+.lobby-teams .team-grid.is-duo .team-card {
+  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+  min-height: 16rem;
+}
+.lobby-teams .team-grid.is-duo .seat .frog-face {
+  width: clamp(2.4rem, 32cqh, 6rem);
+  height: clamp(2.4rem, 32cqh, 6rem);
+}
+.lobby-teams .team-grid.is-duo .seat-name { font-size: clamp(1.1rem, 9cqh, 2rem); }
+.lobby-teams .team-grid.is-duo .seat-empty { font-size: clamp(1rem, 7cqh, 1.5rem); }
+/* 1v1 Duo seats: everything inside a good deal bigger (faces, names, the
+   You / Leader tags and the kick button), since each seat has lots of room. */
+.lobby-teams .team-grid.is-duo .seat {
+  gap: clamp(0.8rem, 3cqh, 1.6rem);
+  padding-inline: clamp(0.8rem, 3cqh, 1.6rem);
+}
+.lobby-teams .team-grid.is-duo .seat .frog-face {
+  width: clamp(2.6rem, 40cqh, 8.5rem);
+  height: clamp(2.6rem, 40cqh, 8.5rem);
+  border-width: 4px;
+}
+.lobby-teams .team-grid.is-duo .seat-name { font-size: clamp(1.2rem, 12cqh, 2.8rem); }
+.lobby-teams .team-grid.is-duo .seat-info { gap: 0.5rem; }
+.lobby-teams .team-grid.is-duo .seat-tags .tag {
+  padding: 0.2rem 0.9rem;
+  font-size: clamp(0.8rem, 4cqh, 1.15rem);
+}
+.lobby-teams .team-grid.is-duo .kick {
+  width: clamp(2rem, 10cqh, 3rem);
+  height: clamp(2rem, 10cqh, 3rem);
+  font-size: clamp(1rem, 5cqh, 1.5rem);
+}
+.lobby-teams .team-grid.is-duo .seat-empty { font-size: clamp(1.1rem, 8cqh, 1.9rem); }
+
+/* ---- OUT-JINXED (OutJinxed.tsx) ----
+   The game behind dims, the red title slams down from big to normal size
+   with a little shake, then the buttons rise in. */
+.out-jinxed {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 2.2rem;
+  padding: 1rem;
+  background: radial-gradient(70% 60% at 50% 45%, #2a0610cc, #07020ef0);
+  animation: out-dim 0.35s ease-out both;
+}
+@keyframes out-dim {
+  from { opacity: 0; }
+}
+.out-jinxed-slam {
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+  text-align: center;
+  animation: out-slam 0.55s cubic-bezier(0.2, 1.4, 0.4, 1) 0.1s both;
+}
+@keyframes out-slam {
+  0% { opacity: 0; transform: scale(3.2) rotate(-6deg); }
+  55% { opacity: 1; transform: scale(0.92) rotate(1deg); }
+  70% { transform: scale(1.04) rotate(-1deg) translateX(-6px); }
+  85% { transform: scale(1) translateX(5px); }
+  100% { transform: scale(1) rotate(-2deg); }
+}
+.out-jinxed-title {
+  margin: 0;
+  font-size: clamp(3.2rem, 13vw, 9rem);
+  line-height: 1;
+}
+/* The chunky letters, in red instead of white. */
+.out-jinxed-title .chunky::after {
+  background: linear-gradient(180deg, #ffb3b3 0%, #ff4b4b 45%, #c81e1e 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: none;
+}
+.out-jinxed-title .chunky {
+  filter: drop-shadow(0 0 28px #ff2d2d88);
+}
+.out-jinxed-sub {
+  margin: 0;
+  font-size: clamp(1rem, 2.2vw, 1.35rem);
+  font-weight: 800;
+  color: #ffd6d6;
+  text-shadow: 0 2px 0 #12051f;
+}
+.out-jinxed-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1.2rem;
+  animation: dive-rise 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+}
+.out-jinxed-buttons .push-cap svg { width: 1.4rem; height: 1.4rem; }
+/* LEAVE is a darker button, so SPECTATE is the main choice. */
+.push.is-dark .push-cap {
+  background: linear-gradient(180deg, #4a2a78 0%, #34195c 60%, #2a1350 100%);
+  box-shadow:
+    0 0 0 3px var(--color-jinx-ink),
+    inset 0 -4px 0 #1f0c3d,
+    inset 0 2px 0 #7a5aa8;
+}
+@media (prefers-reduced-motion: reduce) {
+  .out-jinxed, .out-jinxed-slam, .out-jinxed-buttons { animation: none; }
+}
+
+/* The music volume slider in Settings. */
+.volume-slider {
+  width: clamp(7rem, 22vw, 11rem);
+  accent-color: var(--color-jinx-yellow);
+  cursor: pointer;
+}
+.volume-slider:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ---- Settings during a match (MatchSettings.tsx) ----
+   The gear sits in the top right corner of the screen; its box opens over
+   a darkened screen. */
+.match-settings-btn {
+  position: fixed;
+  top: 0.9rem;
+  right: clamp(0.75rem, 3vw, 1.75rem);
+  z-index: 30;
+}
+.match-settings-backdrop {
+  background: #05010ccc;
+}
+.match-settings {
+  gap: 0.9rem;
+  padding: 1.6rem 1.4rem 1.4rem;
+  align-items: stretch;
+}
+.match-settings .panel-title { text-align: center; }
+.match-setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.55rem 0.8rem;
+  border-radius: 14px;
+  background: #ffffff0d;
+}
+.match-setting .setting-name { margin: 0; }
+.match-settings-buttons {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.8rem;
+  margin-top: 0.4rem;
+}
+
+/* ---- Wind on the pond (PondScene.tsx) ----
+   Soft bright patches drift across the water from left to right, fading in
+   and out, like a light breeze ruffling it. The moon's light on the water
+   flickers a little as the surface moves. */
+.pond-wind ellipse {
+  opacity: 0;
+  animation: pond-wind var(--duration, 24s) linear var(--delay, 0s) infinite;
+}
+@keyframes pond-wind {
+  0% { opacity: 0; transform: translateX(-900px); }
+  20% { opacity: var(--peak, 0.07); }
+  80% { opacity: var(--peak, 0.07); }
+  100% { opacity: 0; transform: translateX(900px); }
+}
+.pond-moon-light {
+  animation: pond-moon-light 5s ease-in-out infinite;
+}
+@keyframes pond-moon-light {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.72; }
+}
+html[data-low-power="true"] .pond-wind,
+html[data-low-power="true"] .pond-wind ellipse { animation: none; opacity: 0; }
+
+/* ---- In your own match: bigger name tags, lower down ----
+   The reactions row and the Leave game button are gone (leaving is in the
+   settings gear), so each frog's name tag moves down into that space and
+   grows: a bigger picture and name. */
+.scene:not(.is-compact) .actor-name {
+  margin-top: 3.4rem;
+  gap: 0.7rem;
+  padding: 0.3rem 1.3rem 0.3rem 0.35rem;
+  border-width: 4px;
+  font-size: clamp(1.1rem, 1.8vw, 1.45rem);
+  box-shadow: 0 5px 0 var(--color-jinx-ink);
+}
+.scene:not(.is-compact) .nametag-pic {
+  width: clamp(2.6rem, 4vw, 3.4rem);
+  height: clamp(2.6rem, 4vw, 3.4rem);
+  border-width: 3px;
+}
+
+/* In your own match, the frogs (with their word bubbles, lily pads and
+   name tags) sit a bit lower on the screen. */
+.arena > .scene:not(.is-compact) {
+  margin-top: 5.5rem;
+}
+
+/* ---- Match layout editor (/dev/match-layout, only while developing) ----
+   A dashed outline and a name on every part of the match screen, which
+   can be dragged, and a panel with the numbers. */
+.layout-box {
+  position: fixed;
+  z-index: 55;
+  border: 2px dashed var(--c);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--c) 8%, transparent);
+  cursor: grab;
+  touch-action: none;
+}
+.layout-box:active { cursor: grabbing; }
+.layout-box.is-selected {
+  border-style: solid;
+  border-width: 3px;
+  background: color-mix(in srgb, var(--c) 18%, transparent);
+}
+.layout-label {
+  position: absolute;
+  top: -0.15rem;
+  left: 0.3rem;
+  translate: 0 -100%;
+  padding: 0.05rem 0.45rem;
+  border-radius: 6px;
+  background: var(--c);
+  color: #12051f;
+  font-size: 0.72rem;
+  font-weight: 900;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.layout-panel {
+  position: fixed;
+  left: 0.75rem;
+  bottom: 0.75rem;
+  z-index: 70;
+  width: min(25rem, calc(100vw - 1.5rem));
+  max-height: calc(100dvh - 7rem);
+  overflow-y: auto;
+  padding: 0.8rem;
+  border: 3px solid #12051f;
+  border-radius: 16px;
+  background: #1d0c38f5;
+  color: #fff;
+  font-size: 0.85rem;
+  box-shadow: 0 8px 24px #0009;
+}
+.layout-panel.is-closed { width: auto; }
+.layout-panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+.layout-panel button {
+  padding: 0.15rem 0.6rem;
+  border: 2px solid #12051f;
+  border-radius: 8px;
+  background: #3a1a68;
+  color: #fff;
+  font-weight: 800;
+  cursor: pointer;
+}
+.layout-help { margin: 0.4rem 0; color: #c9b6ea; }
+.layout-check { display: flex; align-items: center; gap: 0.4rem; margin-bottom: 0.4rem; }
+.layout-list { display: grid; gap: 0.2rem; }
+.layout-list li {
+  display: grid;
+  grid-template-columns: 0.8rem minmax(0, 1fr) 3.8rem 3.8rem auto;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.15rem 0.3rem;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.layout-list li.is-selected { background: #ffffff18; }
+.layout-list i { width: 0.8rem; height: 0.8rem; border-radius: 50%; }
+.layout-list input {
+  width: 100%;
+  padding: 0.1rem 0.3rem;
+  border: 2px solid #12051f;
+  border-radius: 6px;
+  background: #0d0518;
+  color: #fff;
+}
+.layout-actions { display: flex; gap: 0.5rem; margin-top: 0.6rem; }
+.layout-panel .layout-save { background: var(--color-jinx-yellow); color: #12051f; }
+.layout-status { margin-top: 0.4rem; color: #7ee08f; font-weight: 800; }
+
+/* The editor's toolbar along the bottom, and the list of all parts. */
+.layout-toolbar {
+  position: fixed;
+  left: 50%;
+  bottom: 0.6rem;
+  z-index: 70;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem 0.8rem;
+  max-width: calc(100vw - 1.5rem);
+  padding: 0.5rem 0.8rem;
+  translate: -50% 0;
+  border: 3px solid #12051f;
+  border-radius: 14px;
+  background: #1d0c38f5;
+  color: #fff;
+  font-size: 0.85rem;
+  box-shadow: 0 8px 24px #0009;
+}
+.layout-toolbar button {
+  padding: 0.15rem 0.6rem;
+  border: 2px solid #12051f;
+  border-radius: 8px;
+  background: #3a1a68;
+  color: #fff;
+  font-weight: 800;
+  cursor: pointer;
+}
+.layout-toolbar .layout-save { background: var(--color-jinx-yellow); color: #12051f; }
+.layout-current { display: inline-flex; align-items: center; gap: 0.4rem; }
+.layout-current i { width: 0.8rem; height: 0.8rem; border-radius: 50%; }
+.layout-current input {
+  width: 4rem;
+  padding: 0.1rem 0.3rem;
+  border: 2px solid #12051f;
+  border-radius: 6px;
+  background: #0d0518;
+  color: #fff;
+}
+.layout-hint { color: #c9b6ea; }
+.layout-toolbar .layout-check { margin: 0; }
+.layout-panel {
+  left: auto;
+  right: 0.75rem;
+  bottom: 4.5rem;
+  width: min(19rem, calc(100vw - 1.5rem));
+}
+.layout-list li { grid-template-columns: 0.8rem minmax(0, 1fr) auto auto; }
+.layout-xy { font-variant-numeric: tabular-nums; color: #c9b6ea; }
+.layout-toolbar .layout-status { margin: 0; }
+
+/* The shadow each frog's lily pad casts on the water in a match. It sits
+   on the water (it doesn't float with the pad), a little down and to the
+   right because the light comes from the top left. As the pad bobs down
+   toward the water the shadow gets smaller and darker, and as it rises
+   the shadow spreads out and fades, in time with pad-float (3.6 s). */
+.actor-body::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  /* Same spot as the pad (see .actor-pad), then pushed down and right. */
+  left: -12%;
+  width: 124%;
+  bottom: -7%;
+  aspect-ratio: 240 / 64;
+  translate: 5% 42%;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    #000000f0 0%,
+    #000000c0 60%,
+    #00000000 100%
+  );
+  filter: blur(2px);
+  pointer-events: none;
+  animation: pad-shadow 3.6s ease-in-out infinite;
+}
+@keyframes pad-shadow {
+  0%,
+  100% {
+    scale: 1.04 1.08;
+    opacity: 0.75;
+  }
+  50% {
+    scale: 0.96 0.94;
+    opacity: 1;
+  }
+}
+
+/* Room teams (not 1v1): the You / Leader tags sit on the same line as the
+   name, so each player row stays one line tall and never spills out of
+   its team box when there are lots of teams. A long name is cut with "…". */
+.lobby-teams .team-grid:not(.is-duo) .seat-info {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.lobby-teams .team-grid:not(.is-duo) .seat-info .seat-name {
+  flex: 0 1 auto;
+}
+.lobby-teams .team-grid:not(.is-duo) .seat-tags {
+  flex: none;
+  flex-wrap: nowrap;
+}
+.lobby-teams .team-grid:not(.is-duo) .seat-tags .tag {
+  padding-block: 0;
+  font-size: clamp(0.65rem, 9cqh, 0.8rem);
+}
+.lobby-teams .team-grid:not(.is-duo) .seat {
+  overflow: hidden;
+}

@@ -1,0 +1,730 @@
+/* ==========================================================================
+   JINX! menus and extras
+   --------------------------------------------------------------------------
+   globals.css holds the homepage look (sky, logo, PLAY, lily pads).
+   This file holds everything added after that:
+
+     1. Languages       - showing English or Spanish
+     2. Hopping frog    - the frog that jumps along the logo
+     3. Top bar         - the Profile / Friends / Shop / Settings buttons
+     4. Page layout     - the frame every menu page shares
+     5. Building blocks - panels, buttons, tabs, cards, inputs, switches
+     6. Page pieces     - parts used by one page only
+     7. Colorblind mode
+     8. Low power mode
+
+   Colors like var(--color-jinx-ink) come from the @theme list in globals.css.
+   ========================================================================== */
+
+/* 1. LANGUAGES --------------------------------------------------------------
+   The <T> component puts both languages on the page. These rules hide the
+   one that is not chosen. The choice is the `lang` on the <html> tag.       */
+[data-lang="es"] {
+  display: none;
+}
+html[lang="es"] [data-lang="en"] {
+  display: none;
+}
+html[lang="es"] [data-lang="es"] {
+  display: revert;
+}
+
+/* 2. HOPPING FROG -----------------------------------------------------------
+   See app/components/Hopper.tsx. The frog is built from nested boxes, and
+   each box does one part of a jump:
+
+     .hopper         a see-through sheet the size of the logo, which slides
+                     so the frog goes from letter to letter
+     .hopper-arc     the frog itself, rising and falling (the arc of a jump)
+     .hopper-squash  squashes before a jump and on landing
+     .hopper-face    flips the frog to face the way it is going
+
+   Every size here is a percent of the logo, so the frog stays the right size
+   and lands in the right place on any screen.                               */
+.hopper {
+  --hop-slot: 2.4s; /* one sit + one jump */
+  --hop-cycle: calc(var(--hop-slot) * 8); /* there and back again */
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  animation: hop-travel var(--hop-cycle) linear infinite;
+}
+
+.hopper-arc {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 12%; /* the frog is about an eighth as wide as the logo */
+  /* Shift the frog so its FEET sit on the sheet's top-left corner. That
+     corner is the point that gets moved onto each letter.                   */
+  margin-left: -6%;
+  margin-top: -14.4%;
+  animation: hop-arc var(--hop-slot) infinite;
+}
+
+.hopper-squash {
+  display: block;
+  transform-origin: 50% 100%;
+  animation: hop-squash var(--hop-slot) infinite;
+}
+
+.hopper-face {
+  display: block;
+  scale: -1 1; /* the drawing faces left, so start flipped to face right */
+  animation: hop-face var(--hop-cycle) steps(1) infinite;
+}
+
+.hopper-face > * {
+  display: block;
+  width: 100%;
+}
+
+/* Sits still for most of the slot, then up and back down. */
+@keyframes hop-arc {
+  0%,
+  72% {
+    transform: translateY(0);
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); /* slow down going up */
+  }
+  86% {
+    transform: translateY(-42%); /* a bit under half the frog's own height */
+    animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.3); /* speed up coming down */
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+@keyframes hop-squash {
+  0% {
+    transform: scale(1.2, 0.76); /* just landed: squashed flat */
+  }
+  9% {
+    transform: scale(0.95, 1.06);
+  }
+  16%,
+  60% {
+    transform: scale(1, 1); /* sitting */
+  }
+  70% {
+    transform: scale(1.16, 0.8); /* crouching to jump */
+  }
+  76% {
+    transform: scale(0.88, 1.16); /* stretched as it takes off */
+  }
+  92% {
+    transform: scale(0.94, 1.08);
+  }
+  100% {
+    transform: scale(1.2, 0.76);
+  }
+}
+
+/* Faces right while going out, left while coming back. */
+@keyframes hop-face {
+  0% {
+    scale: -1 1;
+  }
+  50% {
+    scale: 1 1;
+  }
+}
+
+/* The "!" shivers just after the frog pushes off it. This replaces the
+   random wiggle it had before, so the two always line up.                   */
+.logo-bang {
+  animation: bang-kick 19.2s linear infinite;
+}
+@keyframes bang-kick {
+  0%,
+  59.5%,
+  70%,
+  100% {
+    transform: rotate(0deg);
+  }
+  61.5% {
+    transform: rotate(-9deg);
+  }
+  63.5% {
+    transform: rotate(8deg);
+  }
+  65.5% {
+    transform: rotate(-5deg);
+  }
+  67.5% {
+    transform: rotate(3deg);
+  }
+}
+
+/* 3. TOP BAR ------------------------------------------------------------------ */
+.topbar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.9rem clamp(0.75rem, 3vw, 1.75rem) 0;
+}
+
+.topbar-nav {
+  display: flex;
+  align-items: flex-start;
+  gap: clamp(0.4rem, 1.6vw, 0.7rem);
+  margin-left: auto;
+}
+
+/* A square menu button with a symbol and a small label. */
+.menu-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.1rem;
+  width: clamp(2.9rem, 12vw, 4.1rem);
+  padding: 0.45rem 0 0.35rem;
+  border: 3px solid var(--color-jinx-ink);
+  border-radius: 16px;
+  background: linear-gradient(180deg, #a35cf0, var(--color-jinx-purple));
+  box-shadow:
+    0 5px 0 var(--color-jinx-ink),
+    inset 0 2px 0 #c79bff;
+  color: #fff;
+  text-decoration: none;
+  transition:
+    transform 0.2s cubic-bezier(0.3, 1.7, 0.5, 1),
+    box-shadow 0.2s;
+}
+.menu-btn svg {
+  width: clamp(1.35rem, 5.5vw, 1.7rem);
+  height: auto;
+}
+.menu-btn:hover {
+  transform: translateY(-3px) rotate(-3deg);
+  box-shadow:
+    0 8px 0 var(--color-jinx-ink),
+    inset 0 2px 0 #c79bff;
+}
+.menu-btn:active {
+  transform: translateY(4px);
+  box-shadow:
+    0 1px 0 var(--color-jinx-ink),
+    inset 0 2px 0 #c79bff;
+  transition-duration: 0.05s;
+}
+.menu-btn-label {
+  font-size: 0.68rem;
+  font-weight: 900;
+  line-height: 1.1;
+}
+@media (max-width: 480px) {
+  .menu-btn-label {
+    /* On small phones the symbols are enough. The label stays for screen
+       readers, just moved out of sight.                                     */
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+/* The button for the page you are on turns yellow. */
+.menu-btn[aria-current="page"] {
+  background: linear-gradient(180deg, #fff09a, var(--color-jinx-yellow));
+  box-shadow:
+    0 5px 0 var(--color-jinx-ink),
+    inset 0 2px 0 #fffbe0;
+  color: var(--color-jinx-ink);
+}
+
+/* The Flies counter. */
+.flies-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 4.6rem;
+  height: 2.6rem;
+  padding: 0 0.8rem 0 0.5rem;
+  border: 3px solid var(--color-jinx-ink);
+  border-radius: 999px;
+  background: var(--color-jinx-night);
+  box-shadow: 0 4px 0 var(--color-jinx-ink);
+  color: var(--color-jinx-yellow);
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  text-decoration: none;
+}
+.flies-pill svg {
+  width: 1.6rem;
+  height: 1.6rem;
+}
+
+/* 4. PAGE LAYOUT -------------------------------------------------------------- */
+.page {
+  width: min(100% - 1.5rem, 62rem);
+  margin: 0 auto;
+  padding: 0.5rem 0 3rem;
+}
+
+.page-title {
+  margin: 0.25rem 0 1.25rem;
+  text-align: center;
+  font-size: clamp(2.6rem, 9vw, 4.2rem);
+}
+
+/* 5. BUILDING BLOCKS -----------------------------------------------------------
+   Small reusable pieces. Each is one class you add to an element.           */
+
+/* A box that holds a section of a page. */
+.panel {
+  position: relative;
+  padding: clamp(1rem, 3vw, 1.5rem);
+  border: 4px solid var(--color-jinx-ink);
+  border-radius: 26px;
+  background: #1d0c38f2;
+  box-shadow:
+    0 8px 0 var(--color-jinx-ink),
+    inset 0 2px 0 #ffffff14;
+}
+
+.panel-title {
+  margin-bottom: 0.75rem;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  line-height: 1.1;
+  color: #fff;
+  text-shadow: 0 3px 0 var(--color-jinx-ink);
+}
+
+.hint {
+  font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1.4;
+  color: #c9b6ea;
+}
+
+/* A normal button. Add .btn-yellow or .btn-dark to change its color. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.5rem 1rem;
+  border: 3px solid var(--color-jinx-ink);
+  border-radius: 14px;
+  background: var(--color-jinx-purple);
+  box-shadow:
+    0 4px 0 var(--color-jinx-ink),
+    inset 0 2px 0 #ffffff40;
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  line-height: 1.1;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    transform 0.18s cubic-bezier(0.3, 1.7, 0.5, 1),
+    box-shadow 0.18s,
+    filter 0.18s;
+}
+.btn svg {
+  width: 1.25em;
+  height: 1.25em;
+  flex: none;
+}
+.btn:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 6px 0 var(--color-jinx-ink),
+    inset 0 2px 0 #ffffff40;
+  filter: brightness(1.08);
+}
+.btn:active {
+  transform: translateY(3px);
+  box-shadow:
+    0 1px 0 var(--color-jinx-ink),
+    inset 0 2px 0 #ffffff40;
+  transition-duration: 0.05s;
+}
+.btn-yellow {
+  background: var(--color-jinx-yellow);
+  color: var(--color-jinx-ink);
+}
+.btn-dark {
+  background: #2b1250;
+  color: var(--color-jinx-lavender);
+}
+.btn-small {
+  padding: 0.35rem 0.7rem;
+  border-radius: 12px;
+  font-size: 0.92rem;
+}
+/* A button that cannot be used right now. */
+.btn:disabled,
+.btn[aria-disabled="true"] {
+  background: #33264d;
+  color: #9a8bb8;
+  cursor: not-allowed;
+  transform: none;
+  filter: none;
+  box-shadow: 0 4px 0 var(--color-jinx-ink);
+}
+
+/* A row of tabs. The chosen tab is yellow. */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.tab {
+  padding: 0.4rem 0.9rem;
+  border: 3px solid var(--color-jinx-ink);
+  border-radius: 999px;
+  background: #2b1250;
+  box-shadow: 0 4px 0 var(--color-jinx-ink);
+  color: var(--color-jinx-lavender);
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  cursor: pointer;
+  transition: transform 0.18s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+.tab:hover {
+  transform: translateY(-2px);
+}
+.tab[aria-selected="true"],
+.tab[aria-pressed="true"] {
+  background: var(--color-jinx-yellow);
+  color: var(--color-jinx-ink);
+}
+
+/* A card for one thing you can pick (an item, a banner, a picture). */
+.tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.6rem;
+  border: 3px solid var(--color-jinx-ink);
+  border-radius: 20px;
+  background: #2b1250;
+  box-shadow: 0 5px 0 var(--color-jinx-ink);
+  color: #fff;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    transform 0.2s cubic-bezier(0.3, 1.7, 0.5, 1),
+    background 0.2s;
+}
+.tile:hover {
+  transform: translateY(-3px);
+  background: #371a63;
+}
+.tile:active {
+  transform: translateY(3px);
+  transition-duration: 0.05s;
+}
+/* The picked card gets a yellow ring. */
+.tile[aria-pressed="true"],
+.tile[aria-checked="true"] {
+  background: #43207a;
+  box-shadow:
+    0 0 0 3px var(--color-jinx-yellow),
+    0 5px 0 3px var(--color-jinx-ink);
+}
+.tile-name {
+  font-size: 0.86rem;
+  font-weight: 900;
+  line-height: 1.15;
+}
+/* A locked card is dimmed and cannot be clicked. */
+.tile:disabled {
+  cursor: not-allowed;
+  transform: none;
+  background: #1f1136;
+  color: #9a8bb8;
+}
+.tile:disabled .tile-art {
+  filter: grayscale(1) brightness(0.55);
+}
+
+.tile-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.2rem, 1fr));
+  gap: 0.9rem 0.75rem;
+}
+.tile-grid-small {
+  grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));
+}
+
+/* A small label, like "Owned" or "Level 5". */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.12rem 0.55rem;
+  border: 2px solid var(--color-jinx-ink);
+  border-radius: 999px;
+  background: var(--color-jinx-night);
+  font-size: 0.78rem;
+  font-weight: 900;
+  line-height: 1.3;
+  color: var(--color-jinx-lavender);
+  white-space: nowrap;
+}
+.tag svg {
+  width: 1.05em;
+  height: 1.05em;
+}
+.tag-yellow {
+  background: var(--color-jinx-yellow);
+  color: var(--color-jinx-ink);
+}
+.tag-price {
+  color: var(--color-jinx-yellow);
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+}
+
+/* A text box. */
+.field {
+  width: 100%;
+  padding: 0.55rem 0.8rem;
+  border: 3px solid var(--color-jinx-ink);
+  border-radius: 14px;
+  background: #120622;
+  box-shadow: inset 0 3px 0 #00000055;
+  color: #fff;
+  font-family: var(--font-sans);
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+.field::placeholder {
+  color: #8f7db3;
+}
+
+/* An on/off switch.  <button class="switch" role="switch" aria-checked="true"> */
+.switch {
+  position: relative;
+  flex: none;
+  width: 3.9rem;
+  height: 2.2rem;
+  border: 3px solid var(--color-jinx-ink);
+  border-radius: 999px;
+  background: #33264d;
+  box-shadow: 0 4px 0 var(--color-jinx-ink);
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0.2rem;
+  width: 1.45rem;
+  height: 1.45rem;
+  border: 3px solid var(--color-jinx-ink);
+  border-radius: 50%;
+  background: #fff;
+  translate: 0 -50%;
+  transition: left 0.25s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+.switch[aria-checked="true"] {
+  background: #4fc46a;
+}
+.switch[aria-checked="true"]::after {
+  left: calc(100% - 1.65rem);
+}
+
+/* A progress bar.  <div class="bar"><div class="bar-fill" style="width: 40%"> */
+.bar {
+  height: 1.05rem;
+  overflow: hidden;
+  border: 3px solid var(--color-jinx-ink);
+  border-radius: 999px;
+  background: #120622;
+}
+.bar-fill {
+  height: 100%;
+  min-width: 0.4rem;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fff09a, var(--color-jinx-yellow) 55%, var(--color-jinx-gold, #f5b700));
+  transition: width 0.5s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+/* A short message that confirms something happened. */
+.notice {
+  font-weight: 900;
+  color: var(--color-jinx-yellow);
+}
+
+/* 6. PAGE PIECES --------------------------------------------------------------- */
+
+/* The frog standing on a little glowing floor (profile and shop). */
+.frog-stand {
+  position: relative;
+  display: grid;
+  place-items: end center;
+  padding: 0.5rem 0.5rem 1.1rem;
+  border: 3px solid var(--color-jinx-ink);
+  border-radius: 22px;
+  background:
+    radial-gradient(60% 22% at 50% 92%, #c084fc66, transparent 70%),
+    linear-gradient(180deg, #2b1250, #170a2b);
+}
+
+/* The round profile picture. */
+.avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  overflow: hidden;
+  border: 4px solid var(--color-jinx-ink);
+  border-radius: 50%;
+  box-shadow: 0 4px 0 var(--color-jinx-ink);
+}
+/* When the picture is your frog, zoom in on its face. */
+.avatar-frog {
+  position: relative;
+}
+.avatar-frog > * {
+  position: absolute;
+  left: -32%;
+  top: -52%;
+  width: 190%;
+  max-width: none;
+}
+
+/* The strip across the top of the profile card. */
+.banner {
+  height: clamp(5.5rem, 16vw, 8rem);
+  border-bottom: 4px solid var(--color-jinx-ink);
+  border-radius: 22px 22px 0 0;
+}
+
+.swatch {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 3px solid var(--color-jinx-ink);
+  border-radius: 50%;
+  font-size: 0.7rem;
+  line-height: 1;
+  color: var(--color-jinx-ink);
+}
+
+/* One row on the Settings page: words on the left, a control on the right. */
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.9rem 0;
+}
+.setting-row + .setting-row {
+  border-top: 3px dashed #ffffff1f;
+}
+.setting-name {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  line-height: 1.15;
+  color: #fff;
+}
+
+/* A round button for one way of sending an invite. */
+.share-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  width: 4.6rem;
+  border: 0;
+  background: none;
+  color: var(--color-jinx-lavender);
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 900;
+  text-decoration: none;
+  cursor: pointer;
+}
+.share-btn-circle {
+  display: grid;
+  place-items: center;
+  width: 3.3rem;
+  height: 3.3rem;
+  border: 3px solid var(--color-jinx-ink);
+  border-radius: 50%;
+  background: var(--share-color, var(--color-jinx-purple));
+  box-shadow: 0 4px 0 var(--color-jinx-ink);
+  color: #fff;
+  transition: transform 0.2s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+.share-btn-circle svg {
+  width: 1.7rem;
+  height: 1.7rem;
+}
+.share-btn:hover .share-btn-circle {
+  transform: translateY(-3px) rotate(-6deg);
+}
+.share-btn:active .share-btn-circle {
+  transform: translateY(3px);
+  transition-duration: 0.05s;
+}
+
+/* 7. COLORBLIND MODE -------------------------------------------------------------
+   Things with the class "cb-only" are hidden unless colorblind mode is on.
+   It is used for the shapes that mark each frog color.                      */
+.cb-only {
+  display: none;
+}
+html[data-colorblind="true"] .cb-only {
+  display: inline-grid;
+}
+
+/* 8. LOW POWER MODE --------------------------------------------------------------
+   Turned on in Settings. Stops everything that moves on a loop, removes the
+   extra glow effects, and makes transitions instant. This saves battery and
+   helps slow devices.
+
+   The second block does the same for people whose device is set to "reduce
+   motion", even if they never open Settings.                                */
+html[data-low-power="true"] *,
+html[data-low-power="true"] *::before,
+html[data-low-power="true"] *::after {
+  animation-duration: 0.001s !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001s !important;
+  transition-delay: 0s !important;
+}
+html[data-low-power="true"] .shooting-star,
+html[data-low-power="true"] .burst,
+html[data-low-power="true"] .sky-grain,
+html[data-low-power="true"] .star-spark {
+  display: none;
+}
+html[data-low-power="true"] .star-shine {
+  filter: none;
+}
+html[data-low-power="true"] .logo-sparkle {
+  opacity: 1;
+  animation: none !important;
+}
+html[data-low-power="true"] .sky-layer {
+  transform: none;
+}
+/* The frog stops hopping and just sits on the first letter. */
+html[data-low-power="true"] .hopper,
+html[data-low-power="true"] .hopper * {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hopper,
+  .hopper * {
+    animation: none !important;
+  }
+}

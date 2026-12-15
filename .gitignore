@@ -39,3 +39,11 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# what the frogs learned from players (made while the game runs)
+/data
+
+# editor and tool settings
+.claude/
+AGENTS.md
+CLAUDE.md
