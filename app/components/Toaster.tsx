@@ -55,13 +55,13 @@ export default function Toaster() {
     [],
   );
 
-  // A soft click for every button, link-button and lily pad, everywhere.
+  // A soft click for every button and link-button, everywhere.
   useEffect(() => {
     const onClick = (event: MouseEvent) => {
       const target = event.target as HTMLElement | null;
       if (
         target?.closest(
-          "button:not(:disabled), .push, .btn, .pad, .menu-btn, .tab, .tile",
+          "button:not(:disabled), .push, .btn, .menu-btn, .tab, .tile",
         )
       ) {
         playSound("click");

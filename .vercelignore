@@ -1,0 +1,13 @@
+# Left out of Vercel uploads.
+# smart-teammate.ts is not used yet, and needs a package that is not installed.
+app/lib/game/smart-teammate.ts
+# What the frogs learned on this computer.
+data
+
+# Local tools, secrets and build leftovers.
+.claude
+AGENTS.md
+.env*
+*.tsbuildinfo
+.next
+node_modules

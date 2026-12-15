@@ -285,7 +285,7 @@ export const COSTUMES: ClothItem[] = CLOTH_DESIGNS.map((design) => ({
 
 /* ---- Lily pads ----------------------------------------------------------------
    What your frog stands on during games. The artwork for each one is in
-   app/components/LilyPad.tsx (find the case with the same id).
+   app/components/FrogPad.tsx (find the case with the same id).
    `tier` is just a label for the shop: how fancy it is.                     */
 export type PadItem = {
   id: string;

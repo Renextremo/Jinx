@@ -25,8 +25,6 @@ export const MESSAGES = {
   "home.play": { en: "PLAY", es: "JUGAR" },
   "home.casual": { en: "CASUAL", es: "CASUAL" },
   "home.ranked": { en: "RANKED", es: "RANGO" },
-  "home.casualNote": { en: "with friends", es: "con amigos" },
-  "home.rankedNote": { en: "for glory", es: "por la gloria" },
   "home.back": { en: "← BACK", es: "← VOLVER" },
   "home.taglineStart": { en: "Great minds", es: "Las grandes mentes" },
   "home.taglineWord": { en: "croak", es: "croan" },

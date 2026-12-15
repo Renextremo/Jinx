@@ -8,14 +8,15 @@ import Image from "next/image";
  * (cut out of public/jinx-title.png by scripts/prepare-title.mjs).
  *
  * Each letter is its own picture, placed a little closer together than in
- * the drawing, and each one floats gently on its own timing, as if drifting
- * in outer space (see .logo-float in extras.css).
+ * the drawing. The letters hold still next to each other: the title bobs up
+ * and down as one piece (see .logo-wrap in globals.css).
  *
  * The whole logo is laid out on an 800 x 330 grid, like the old logo, so
  * the hopping frog (Hopper.tsx) can still find the letters.
  */
 
-/* Each letter's picture size, from public/title/letters.json. */
+/* Each letter's size in the drawing, from public/title/letters.json. The
+   pictures themselves are saved 4 times bigger, so they stay sharp. */
 const LETTERS = [
   { name: "j", w: 173, h: 241, y: 14 },
   { name: "i", w: 135, h: 237, y: 15 },
@@ -31,45 +32,47 @@ const TOP = 18; // space above the letters on the 330-tall grid
 
 /* Where each letter sits, as % of the logo box (so it scales with it). */
 let x = 0;
-const PLACED = LETTERS.map((letter, index) => {
+const PLACED = LETTERS.map((letter) => {
   const placed = {
     ...letter,
     left: ((x * SCALE) / 800) * 100,
     top: ((TOP + letter.y * SCALE - 12 * SCALE) / 330) * 100,
     width: ((letter.w * SCALE) / 800) * 100,
-    // Each letter floats on its own rhythm.
-    float: 5.2 + ((index * 1.7) % 2.6),
-    delay: -index * 1.3,
-    path: index % 3,
   };
   x += letter.w - OVERLAP;
   return placed;
 });
 
 export default function Logo({ prefix }: { prefix?: string }) {
-  // `prefix` was for the old drawn logo; kept so existing callers still work.
-  void prefix;
+  // Only the small logo in the top bar passes a `prefix`.
+  const small = prefix !== undefined;
+  // How wide a picture the browser should load (see .logo-wrap in globals.css
+  // and .topbar-logo in extras.css for the logo's size). The big logo asks for
+  // 1.5x its size on screen, to stay crisp while it moves.
+  const sizes = (percent: number) =>
+    small
+      ? `${Math.ceil(1.36 * percent)}px`
+      : `(max-width: 978px) ${Math.ceil(1.38 * percent)}vw, ${Math.ceil(13.5 * percent)}px`;
   return (
     <span className="logo logo-letters">
       {PLACED.map((letter) => (
         <span
           key={letter.name}
-          className={`logo-float path-${letter.path}`}
+          className="logo-piece"
           style={
             {
               left: `${letter.left}%`,
               top: `${letter.top}%`,
               width: `${letter.width}%`,
-              "--float": `${letter.float}s`,
-              "--delay": `${letter.delay}s`,
             } as CSSProperties
           }
         >
           <Image
-            src={`/title/${letter.name}.png`}
+            src={`/title/${letter.name}-4x.png`}
             alt=""
             width={letter.w}
             height={letter.h}
+            sizes={sizes(letter.width)}
             priority
             draggable={false}
           />

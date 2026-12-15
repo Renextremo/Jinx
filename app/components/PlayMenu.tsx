@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
-import LilyPad from "./LilyPad";
+import Link from "next/link";
 import { ChunkyT } from "./T";
 
 /*
@@ -15,7 +15,7 @@ import { ChunkyT } from "./T";
  *
  * The one thing it remembers is `open`:
  *   open = false  ->  the PLAY button is showing
- *   open = true   ->  the CASUAL and RANKED lily pads are showing
+ *   open = true   ->  the CASUAL and RANKED buttons are showing
  *
  * Both sets are always on the page. CSS (see ".stage" in globals.css) shows
  * one and hides the other depending on `data-open`, which is what lets them
@@ -47,7 +47,7 @@ export default function PlayMenu() {
 
   // Refs let us reach the real buttons on the page, to move keyboard focus.
   const playButton = useRef<HTMLButtonElement>(null);
-  const firstPad = useRef<HTMLAnchorElement>(null);
+  const firstMode = useRef<HTMLAnchorElement>(null);
   const hasInteracted = useRef(false);
 
   // After the menu opens or closes, move keyboard focus to what just
@@ -55,7 +55,7 @@ export default function PlayMenu() {
   useEffect(() => {
     if (!hasInteracted.current) return; // do nothing when the page first loads
     if (open) {
-      firstPad.current?.focus({ preventScroll: true });
+      firstMode.current?.focus({ preventScroll: true });
     } else {
       playButton.current?.focus({ preventScroll: true });
     }
@@ -117,41 +117,27 @@ export default function PlayMenu() {
 
       {/* ---- CASUAL / RANKED ---- */}
       <div className="stage-modes" inert={!open}>
-        <div className="flex items-start justify-center gap-[clamp(0.75rem,4vw,2.5rem)]">
-          <LilyPad
-            ref={firstPad}
-            href="/casual"
-            label="home.casual"
-            note="home.casualNote"
-            tone="green"
-            tilt={-4}
-            delay={0}
-            className="pop"
-            style={
-              {
-                "--pop-delay": "0.12s",
-                "--from-rot": "-14deg",
-              } as CSSProperties
-            }
-          />
-          <LilyPad
-            href="/ranked"
-            label="home.ranked"
-            note="home.rankedNote"
-            tone="red"
-            tilt={4}
-            delay={0.9}
-            className="pop"
-            style={
-              { "--pop-delay": "0.24s", "--from-rot": "14deg" } as CSSProperties
-            }
-          />
+        <div className="modes">
+          <div className="pop" style={{ "--pop-delay": "0.12s" } as CSSProperties}>
+            <Link ref={firstMode} href="/casual" className="push push-mode is-green">
+              <span className="push-cap">
+                <ChunkyT k="home.casual" />
+              </span>
+            </Link>
+          </div>
+          <div className="pop" style={{ "--pop-delay": "0.2s" } as CSSProperties}>
+            <Link href="/ranked" className="push push-mode is-red">
+              <span className="push-cap">
+                <ChunkyT k="home.ranked" />
+              </span>
+            </Link>
+          </div>
         </div>
 
         <button
           type="button"
           className="push push-sm pop"
-          style={{ "--pop-delay": "0.4s" } as CSSProperties}
+          style={{ "--pop-delay": "0.32s" } as CSSProperties}
           onClick={showPlay}
         >
           <span className="push-cap">

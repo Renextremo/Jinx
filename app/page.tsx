@@ -22,8 +22,9 @@ import T from "./components/T";
 export default function Home() {
   return (
     <main className="flex flex-1 flex-col items-center justify-center gap-[clamp(0.5rem,2.5vh,1.75rem)] px-4 pt-[5vh] pb-5 text-center">
-      {/* Logo. Screen readers read the hidden text instead of the drawing. */}
-      <h1 className="rise relative" style={{ "--delay": "0.05s" } as CSSProperties}>
+      {/* Logo. Screen readers read the hidden text instead of the drawing.
+          It and the tagline sit a little above the middle (-top). */}
+      <h1 className="rise relative -top-[3.5vh]" style={{ "--delay": "0.05s" } as CSSProperties}>
         <span className="sr-only">JINX!</span>
         <span className="logo-halo" aria-hidden="true" />
         <span className="logo-wrap">
@@ -31,33 +32,15 @@ export default function Home() {
         </span>
       </h1>
 
-      {/* Tagline, with a hand-drawn underline under "croak" */}
+      {/* Tagline */}
       <p
-        className="rise -mt-6 font-hand text-[clamp(1.7rem,5.4vw,2.9rem)] leading-none text-white [text-shadow:0_3px_0_#12051f]"
+        className="rise relative -top-[5vh] -mt-6 font-hand text-[clamp(1.7rem,5.4vw,2.9rem)] leading-none text-white [text-shadow:0_3px_0_#12051f]"
         style={{ "--delay": "0.3s" } as CSSProperties}
       >
-        <T k="home.taglineStart" />{" "}
-        <span className="relative inline-block text-jinx-yellow">
-          <T k="home.taglineWord" />
-          <svg
-            className="squiggle absolute -bottom-[0.28em] left-[-4%] h-[0.3em] w-[108%] overflow-visible"
-            viewBox="0 0 120 14"
-            preserveAspectRatio="none"
-            aria-hidden="true"
-          >
-            <path
-              d="M3 9C14 3 22 12 33 7S52 3 62 8s20 3 30-1 14 1 25 2"
-              fill="none"
-              stroke="#ffe14d"
-              strokeWidth="3.5"
-              strokeLinecap="round"
-            />
-          </svg>
-        </span>{" "}
-        <T k="home.taglineEnd" />
+        <T k="home.taglineStart" /> <T k="home.taglineWord" /> <T k="home.taglineEnd" />
       </p>
 
-      {/* PLAY, then the CASUAL / RANKED lily pads */}
+      {/* PLAY, then the CASUAL / RANKED buttons */}
       <div className="rise w-full" style={{ "--delay": "0.55s" } as CSSProperties}>
         <PlayMenu />
       </div>

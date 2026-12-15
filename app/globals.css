@@ -11,8 +11,8 @@
      4. Logo           - the big JINX! lettering
      5. Chunky text    - white, shiny, outlined text used on buttons
      6. Push button    - the 3D PLAY / BACK button
-     7. Lily pads      - the CASUAL / RANKED buttons
-     8. Play menu      - how PLAY swaps with the lily pads
+     7. Mode buttons   - the CASUAL / RANKED buttons
+     8. Play menu      - how PLAY swaps with CASUAL / RANKED
      9. Keyframes      - every animation, in one place
     10. Reduced motion - turns animation off for people who ask for that
 
@@ -28,8 +28,8 @@
 @theme inline {
   /* Purples */
   --color-jinx-purple: #8b3fd9; /* main brand purple (logo, PLAY) */
-  --color-jinx-purple-light: #c9a2f5; /* light purple (CASUAL lily pad) */
-  --color-jinx-purple-strong: #6a1fc2; /* strong purple (RANKED lily pad) */
+  --color-jinx-purple-light: #c9a2f5; /* light purple */
+  --color-jinx-purple-strong: #6a1fc2; /* strong purple */
   --color-jinx-purple-deep: #43148a; /* the side edge of 3D buttons */
 
   /* Darks */
@@ -234,13 +234,6 @@ body {
   animation: halo-breathe 4.2s ease-in-out infinite;
 }
 
-/* The tagline's hand-drawn underline draws itself once when the page loads. */
-.squiggle path {
-  stroke-dasharray: 420;
-  stroke-dashoffset: 420;
-  animation: draw 0.9s ease-out 0.9s forwards;
-}
-
 /* Things on the page rise into place one after another on load. */
 .rise {
   opacity: 0;
@@ -416,106 +409,55 @@ body {
   animation: nudge 3.2s ease-in-out 1.6s infinite;
 }
 
-/* 7. LILY PADS -------------------------------------------------------------
-   See app/components/LilyPad.tsx for the drawing itself.
-
-   The pad is built from nested boxes, and each box has one job:
-     .pad        the link you click
-     .pad-body   holds the drawing and the water rings
-     .pad-float  bobs up and down forever
-     .pad-top    tilts on hover and squishes on press
-   Splitting the jobs up stops the animations from fighting each other.      */
-.pad {
-  position: relative;
-  display: block;
-  width: clamp(150px, 42vw, 260px);
-  text-decoration: none;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  user-select: none;
-}
-
-.pad-body {
-  position: relative;
-  display: block;
-}
-
-.pad-float {
-  position: relative;
-  display: block;
-  animation: pad-bob 3.6s ease-in-out var(--bob-delay, 0s) infinite;
-}
-
-.pad-top {
-  position: relative;
-  display: block;
-  transform-origin: 50% 60%;
-  transition: transform 0.3s cubic-bezier(0.3, 1.7, 0.5, 1);
-}
-.pad:hover .pad-top {
-  transform: translateY(-6px) rotate(var(--tilt, -3deg)) scale(1.05);
-}
-.pad:active .pad-top {
-  transform: translateY(6px) scale(0.96);
-  transition-duration: 0.06s;
-}
-
-.pad-art {
-  display: block;
-  width: 100%;
-  height: auto;
-  overflow: visible;
-  filter: drop-shadow(0 12px 10px #00000066);
-}
-
-/* Rings on the "water" under each pad. */
-.pad-water {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-.pad-ripple {
-  fill: none;
-  stroke: #d9b8ff;
-  stroke-width: 2;
-  transform-box: fill-box;
-  transform-origin: center;
-  opacity: 0;
-  animation: ripple 3.6s ease-out var(--bob-delay, 0s) infinite;
-}
-
-/* The label sits in the middle of the top face of the leaf. */
-.pad-label {
-  position: absolute;
-  inset: 0 0 13% 0;
+/* 7. MODE BUTTONS ----------------------------------------------------------
+   CASUAL and RANKED: the same push button as PLAY, in green and red, side by
+   side and equally wide.                                                    */
+.modes {
   display: grid;
-  place-items: center;
-  font-size: clamp(1.35rem, 5.4vw, 2.3rem);
-  pointer-events: none;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(0.9rem, 3vw, 1.75rem);
+  width: min(92vw, 34rem);
+  padding-top: 0.6rem; /* room for the raised caps */
 }
-
-.pad-note {
+.push-mode {
   display: block;
-  margin-top: 0.35rem;
-  text-align: center;
-  font-family: var(--font-hand);
-  font-size: clamp(1.05rem, 3.6vw, 1.4rem);
-  line-height: 1.1;
-  color: var(--color-jinx-lavender);
-  text-shadow: 0 2px 0 var(--color-jinx-ink);
+}
+.push-mode .push-cap {
+  padding: 0.5em 0.4em 0.56em;
+  font-size: clamp(1.35rem, 5.4vw, 2.3rem);
+}
+.push-mode.is-green {
+  background: #155a2a;
+  box-shadow: 0 0 0 4px var(--color-jinx-ink), 0 14px 30px -6px #00000099;
+}
+.push-mode.is-green .push-cap {
+  background: linear-gradient(180deg, #5fd07a 0%, #43b55f 55%, #379f52 100%);
+  box-shadow:
+    0 0 0 4px var(--color-jinx-ink),
+    inset 0 -6px 0 #2a8443,
+    inset 0 3px 0 #b4f0c2;
+}
+.push-mode.is-red {
+  background: #6d101d;
+  box-shadow: 0 0 0 4px var(--color-jinx-ink), 0 14px 30px -6px #00000099;
+}
+.push-mode.is-red .push-cap {
+  background: linear-gradient(180deg, #ee5a67 0%, #d93a49 55%, #c22e3d 100%);
+  box-shadow:
+    0 0 0 4px var(--color-jinx-ink),
+    inset 0 -6px 0 #9c2030,
+    inset 0 3px 0 #ffb3ba;
 }
 
 /* 8. PLAY MENU -------------------------------------------------------------
-   PLAY and the two lily pads live in the same spot ("the stage"). Only one
+   PLAY and the two mode buttons live in the same spot ("the stage"). Only one
    set is shown at a time. See app/components/PlayMenu.tsx.                  */
 .stage {
   position: relative;
   display: grid;
   place-items: center;
   width: 100%;
-  /* Tall enough for the CASUAL / RANKED pads and the Back button. */
+  /* Tall enough for the CASUAL / RANKED and Back buttons. */
   min-height: clamp(240px, 30vh, 262px);
 }
 
@@ -545,7 +487,7 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1.1rem;
+  gap: 2rem;
   visibility: hidden;
   pointer-events: none;
 }
@@ -554,10 +496,10 @@ body {
   pointer-events: auto;
 }
 
-/* Each pad (and the BACK button) starts small and low, then springs up. */
+/* Each mode button (and BACK) starts small and low, then springs up. */
 .pop {
   opacity: 0;
-  transform: translateY(46px) scale(0.5) rotate(var(--from-rot, 0deg));
+  transform: translateY(46px) scale(0.5);
   transition:
     opacity 0.15s,
     transform 0.2s ease-in;
@@ -678,12 +620,6 @@ body {
   }
 }
 
-@keyframes draw {
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
 @keyframes rise {
   from {
     opacity: 0;
@@ -721,27 +657,6 @@ body {
   }
   94% {
     transform: scale(1.05) rotate(1.5deg);
-  }
-}
-
-@keyframes pad-bob {
-  0%,
-  100% {
-    translate: 0 0;
-  }
-  50% {
-    translate: 0 -6px;
-  }
-}
-
-@keyframes ripple {
-  0% {
-    opacity: 0.55;
-    transform: scale(0.72);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(1.22);
   }
 }
 
