@@ -12,6 +12,7 @@ import "./globals.css";
 import "./ui.css";
 import "./game.css";
 import "./extras.css";
+import "./phone.css";
 
 /*
  * Root layout
@@ -60,8 +61,8 @@ export const viewport: Viewport = {
 
 /*
  * A tiny script that runs before anything is drawn. It reads the saved
- * settings and writes them onto the <html> tag: the language, low power
- * mode and colorblind mode. Doing this first means the page appears in the
+ * settings and writes them onto the <html> tag: the language and low
+ * power mode. Doing this first means the page appears in the
  * right language straight away, instead of flashing English for a moment.
  *
  * The key "jinx-save-v1" must match STORAGE_KEY in app/lib/player.ts.
@@ -72,7 +73,6 @@ try {
   var root = document.documentElement;
   if (settings.language === "es") root.lang = "es";
   root.dataset.lowPower = String(!!settings.lowPower);
-  root.dataset.colorblind = String(!!settings.colorblind);
 } catch (error) {}
 // Which page this is (see SkyTheme.tsx), so the right scene (sky or pond)
 // shows from the very first paint.
@@ -102,7 +102,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <PondScene />
         <div className="dive-streaks" aria-hidden="true" />
         {/* z-10 keeps the page content above the sky. */}
-        <div className="relative z-10 flex min-h-dvh flex-col">
+        <div className="app-shell relative z-10 flex min-h-dvh flex-col">
           {/* The top bar reads the page address. On pages whose address is
               only known when someone visits (like /room/CODE), Next.js
               needs a placeholder to show for that first instant.          */}

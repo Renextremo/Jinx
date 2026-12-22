@@ -17,12 +17,20 @@ import {
   CLOSE_TEXT,
   DRUM_MS,
   DrumBubble,
+  JinxCount,
   REVEAL_MS,
   RevealBubble,
   SkipButton,
 } from "./Arena";
 import Bracket from "./Bracket";
-import { FrogFace, roundText, clockText, findPlayer, findTeam } from "./shared";
+import {
+  FrogFace,
+  roundText,
+  clockText,
+  findPlayer,
+  findTeam,
+  isAhead,
+} from "./shared";
 
 /*
  * Spectate
@@ -32,8 +40,8 @@ import { FrogFace, roundText, clockText, findPlayer, findTeam } from "./shared";
  * play overtime.
  *
  * At the top is a row of the matches still being played. Pick one, or leave
- * it on AUTO: the screen then follows the most exciting match, and once a
- * match has a winner it moves on to the next one by itself. When the round
+ * it on AUTO: the screen then follows a match that is still open, and in
+ * overtime it moves on to the next one once somebody Jinxed. When the round
  * ends, RoomScreen shows the break, and then this screen again for the next
  * round.
  *
@@ -84,10 +92,12 @@ export default function Spectate({
         .map((match, index) => ({ match, index }))
         .filter(({ match }) => !match.winner && match.teams[1]);
 
-  // A match is "settled" a few seconds after somebody Jinxed in it.
+  // Normal rounds stay open until time runs out. In overtime a match is
+  // "settled" a few seconds after somebody Jinxed in it.
   const jinxedLongAgo = (id: string | null) => {
     const team = findTeam(view, id ?? undefined);
     return (
+      view.phase === "overtime" &&
       !!team &&
       team.firstJinxAt !== null &&
       view.stageStartedAt !== null &&
@@ -155,17 +165,12 @@ export default function Spectate({
             {msLeft > 0 ? clockText(msLeft + 999) : <T k="game.timeUp" />}
           </span>
         </div>
-        <p className="hint text-center">
-          <T
-            k={
-              view.phase === "overtime"
-                ? "game.waitingOvertime"
-                : duo
-                  ? "watch.duoHint"
-                  : "game.watching"
-            }
-          />
-        </p>
+        {/* Nothing extra to say during overtime: the pill already says it. */}
+        {view.phase !== "overtime" && (
+          <p className="hint text-center">
+            <T k={duo ? "watch.duoHint" : "game.watching"} />
+          </p>
+        )}
       </div>
 
       {/* ---- Choose a match ---- */}
@@ -204,7 +209,7 @@ export default function Spectate({
                       })}
                     </span>
                     {team.firstJinxAt !== null && (
-                      <span className="text-jinx-yellow">★</span>
+                      <span className="text-jinx-yellow">★{team.jinxes}</span>
                     )}
                   </span>
                 );
@@ -223,7 +228,7 @@ export default function Spectate({
               view={view}
               team={team}
               now={now}
-              leading={leads(team, sides[1 - side])}
+              leading={isAhead(team, sides[1 - side])}
             />
           ))}
         </div>
@@ -270,14 +275,6 @@ export default function Spectate({
         {sides.map((team) => team.name[language]).join(" vs ")}
       </p>
     </div>
-  );
-}
-
-/* Is this team ahead in the race? (Jinxed first, or Jinxed and the other has not.) */
-function leads(team: TeamView, other: TeamView | undefined) {
-  if (team.firstJinxAt === null) return false;
-  return (
-    !other || other.firstJinxAt === null || team.firstJinxAt < other.firstJinxAt
   );
 }
 
@@ -355,14 +352,7 @@ function WatchPond({
       <header className="watch-head">
         {!duo && <span className="race-name">{team.name[language]}</span>}
         <span className="hint !text-xs">
-          {team.firstJinxAt !== null ? (
-            <T k="game.jinxedAt" values={{ t: clockText(team.firstJinxAt) }} />
-          ) : (
-            <T k="game.noJinxYet" />
-          )}
-          {" · "}
-          <T k="game.tries" values={{ n: team.attempts.length }} />
-          {team.jinxes > 1 && ` · ★${team.jinxes}`}
+          <JinxCount team={team} />
         </span>
         {leading && (
           <span className="tag tag-yellow">
@@ -415,11 +405,6 @@ function WatchPond({
                       className={`history-sep ${!attempt.jinx && attempt.close !== null ? `heat-dot heat-${attempt.close}` : ""}`}
                     >
                       {attempt.jinx ? "★" : "·"}
-                      {!attempt.jinx && attempt.close !== null && (
-                        <span className="cb-only text-xs">
-                          {["C", "W", "H"][attempt.close]}
-                        </span>
-                      )}
                     </span>
                     <span className="history-word">
                       {attempt.words[rightId]}

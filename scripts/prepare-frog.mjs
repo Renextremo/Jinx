@@ -10,6 +10,7 @@
  * Run it again any time the drawing changes:
  *
  *   node scripts/prepare-frog.mjs
+ *   node scripts/prepare-clothes.mjs   (then this: the hats and robes)
  *
  * It reads public/jinx-frog.png. The drawing can have a white background or a
  * transparent one. Both work.
@@ -29,6 +30,8 @@ const DEBUG_DIR = process.argv[2]; // optional: a folder for a preview image
 // Closed-off white gaps to cut out too (see step 2).
 const PAPER_GAPS = [
   [157, 589], // between the left leg and the sleeve (in the original drawing)
+  [221, 537], // between the sleeve and the body
+  [165, 657], // below the cuff, beside the wrist
 ];
 
 const { data: src, info } = await sharp(INPUT)

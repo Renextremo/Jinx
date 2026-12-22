@@ -13,7 +13,7 @@ While `npm run dev` is running, open http://localhost:3000/dev/match-layout. It 
 - Drag a part with the mouse, or click it and use the arrow keys (hold Shift to move 10 pixels at a time).
 - To move several parts together, Shift-click or Ctrl-click each one to pick it, then drag any picked part (or use the arrow keys). Escape un-picks them all.
 - The toolbar at the bottom shows the selected part's X / Y (positive X = right, positive Y = down). "All parts" lists every part; "Reset all" puts everything back.
-- Press **SAVE LAYOUT**. It writes `app/lib/match-layout.json`, and every real match uses it. On phones the moves are halved so nothing goes off screen.
+- Press **SAVE LAYOUT**. It writes `app/lib/match-layout.json`, and every real match uses it. The moves only apply on wide windows (1340 pixels or more), so nothing goes off screen on phones, tablets and small laptops. Phones have their own layout in `app/phone.css`.
 
 This page (and its save button) only works while developing. In the finished game it is "page not found".
 

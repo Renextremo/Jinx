@@ -17,7 +17,7 @@ import { roundText, findPlayer, yourTeam } from "./shared";
  * The screens between the action:
  *
  *   intro  before the first stage: meet your teammate, see the bracket
- *   break  after a stage: did you advance? then the bracket again
+ *   break  after a stage's results (see Tally.tsx): the bracket again
  *
  * (Watching other matches live is in Spectate.tsx.)
  */

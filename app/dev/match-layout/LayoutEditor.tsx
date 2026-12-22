@@ -77,6 +77,7 @@ const SAMPLE: RoomView = {
   phase: "play",
   phaseEndsAt: NOW + 48_000,
   stageStartedAt: NOW - (ROUND_MS - 48_000),
+  tallyStartedAt: null,
   serverNow: NOW,
   settings: {
     mode: "tournament",
@@ -130,7 +131,6 @@ const SAMPLE: RoomView = {
   gameId: "layout",
   chat: [],
   practice: false,
-  vsBots: true,
   canSkip: false,
   leaveCost: "free",
   teammateLeft: false,
@@ -168,15 +168,6 @@ export default function LayoutEditor() {
     startY: number;
     from: Record<string, { x: number; y: number }>;
   } | null>(null);
-
-  // Look like a real ranked match: the red sky. (SkyTheme.tsx already
-  // treats this page as a room: logo in the top bar, no menus.)
-  useEffect(() => {
-    document.documentElement.dataset.sky = "ranked";
-    return () => {
-      delete document.documentElement.dataset.sky;
-    };
-  }, []);
 
   // Keep the outlines on top of the parts as they move or animate.
   useEffect(() => {

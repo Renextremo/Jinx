@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { Suspense } from "react";
 import SkyParallax from "./SkyParallax";
 
 /*
@@ -150,11 +151,6 @@ function ShinySparkle() {
 export default function NightSky() {
   return (
     <div id="sky" className="sky" aria-hidden="true">
-      {/* Colored skies for Casual (green) and Ranked (red). Hidden until
-          SkyTheme.tsx picks one; then it covers the purple. */}
-      <div className="sky-tint sky-tint-casual" />
-      <div className="sky-tint sky-tint-ranked" />
-
       {/* Far layer: tiny dots */}
       <div className="sky-layer" data-depth="5">
         {farDots.map((star, index) => (
@@ -192,8 +188,11 @@ export default function NightSky() {
       <div className="sky-grain" />
       <div className="sky-vignette" />
 
-      {/* Moves the layers a little when the mouse moves. */}
-      <SkyParallax />
+      {/* Moves the layers a little when the mouse moves. It reads the page
+          address, so like the top bar it waits inside a Suspense boundary. */}
+      <Suspense fallback={null}>
+        <SkyParallax />
+      </Suspense>
     </div>
   );
 }

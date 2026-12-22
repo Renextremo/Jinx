@@ -60,7 +60,6 @@ export function profileOf(save: Save): Profile {
     card: {
       level: levelFor(save.xp).level,
       rankPoints: save.rankPoints,
-      banner: save.banner,
       frame: save.frame,
       friendCode: save.friendCode,
       stats: {
@@ -136,6 +135,7 @@ export type RoomAction =
   | { type: "emote"; emote: import("./types").Emote }
   | { type: "chat"; text: string }
   | { type: "skip" }
+  | { type: "devWin" } // testing only (see devWin in server.ts)
   | { type: "leave" };
 
 /*

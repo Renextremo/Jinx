@@ -323,7 +323,7 @@ lion king|el rey león: lion|león, king|rey, simba|simba, africa|áfrica, disne
 toy story|toy story: toy|juguete, story|historia, woody|woody, buzz lightyear|buzz lightyear, cowboy|vaquero, space|espacio, pixar|pixar
 finding nemo|buscando a nemo: fish|pez, nemo|nemo, ocean|océano, dory|dory, orange|naranja, clownfish|pez payaso, sea|mar, pixar|pixar
 shrek|shrek: ogre|ogro, green|verde, swamp|pantano, donkey|burro, onion|cebolla, princess|princesa, fiona|fiona
-spongebob|bob esponja: sponge|esponja, yellow|amarillo, ocean|océano, pineapple|piña, patrick|patricio, krabby patty|cangreburger, sea|mar, square|cuadrado, cartoon|caricatura
+spongebob|bob esponja: sponge|esponja, yellow|amarillo, ocean|océano, pineapple|piña, patrick star|patricio estrella, krabby patty|cangreburger, sea|mar, square|cuadrado, cartoon|caricatura
 the simpsons|los simpson: yellow|amarillo, homer|homero, bart|bart, donut|dona, springfield|springfield, cartoon|caricatura, family|familia, duff|duff
 scooby doo|scooby doo: dog|perro, mystery|misterio, ghost|fantasma, van|camioneta, snack|botana, shaggy|shaggy, cartoon|caricatura
 titanic|titanic: ship|barco, ice|hielo, iceberg|iceberg, ocean|océano, sink|hundirse, love|amor, jack|jack, rose|rosa, leonardo dicaprio|leonardo dicaprio
@@ -405,7 +405,7 @@ sunflower|girasol: sun|sol, flower|flor, yellow|amarillo, seed|semilla, tall|alt
 rainbow|arcoíris: rain|lluvia, bow|arco, color|color, sky|cielo, unicorn|unicornio
 firefly|luciérnaga: fire|fuego, fly|mosca, light|luz, night|noche, insect|insecto, glow|brillo
 snowman|muñeco de nieve: snow|nieve, man|hombre, winter|invierno, carrot|zanahoria, frozen|frozen, olaf|olaf, cold|frío
-starfish|estrella de mar: star|estrella, fish|pez, ocean|océano, beach|playa, patrick|patricio
+starfish|estrella de mar: star|estrella, fish|pez, ocean|océano, beach|playa, patrick star|patricio estrella
 butterfly|mariposa: butter|mantequilla, fly|mosca, wings|alas, insect|insecto, caterpillar|oruga, flower|flor, color|color
 pancake|panqueque: pan|sartén, cake|pastel, breakfast|desayuno, syrup|jarabe, flat|plano
 cupcake|cupcake: cup|taza, cake|pastel, dessert|postre, frosting|glaseado, sweet|dulce

@@ -10,11 +10,9 @@ import { usePathname } from "next/navigation";
  * scene. It draws nothing itself.
  *
  *   data-page  which part of the game: "home", "casual", "ranked", "room"...
- *              On "casual" and "ranked" the night pond (PondScene.tsx) is in
- *              view; the top bar's small logo also uses this.
- *   data-sky   ranked games tint the sky red (RoomScreen.tsx sets that one).
- *              Casual rooms show the night pond, like the Casual screen.
- *              Every other page has the plain purple sky.
+ *              On "casual", "ranked" and in every room the night pond
+ *              (PondScene.tsx) is in view; every other page has the plain
+ *              purple sky. The top bar's small logo also uses this.
  *   data-dive  set for a moment when you go from the home screen down to the
  *              pond ("down") or from the pond back up home ("up"), so CSS
  *              plays the dive. See .pond-scene in extras.css.
@@ -53,8 +51,6 @@ export default function SkyTheme() {
     }
 
     root.dataset.page = page;
-    // Inside a room the room picks its own sky color (see RoomScreen.tsx).
-    if (page !== "room") delete root.dataset.sky;
     return () => clearTimeout(timer);
   }, [pathname]);
 

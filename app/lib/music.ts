@@ -32,7 +32,7 @@ function player() {
   if (typeof window === "undefined") return null;
   if (!audio) {
     audio = new Audio(SONG);
-    audio.loop = true;
+    audio.loop = false; // plays once; when the song ends it stays quiet
     audio.preload = "auto";
     audio.volume = 0;
   }
@@ -74,13 +74,18 @@ function begin() {
 export function startMusic() {
   if (wanted) return;
   wanted = true;
+  if (audio?.ended) audio.currentTime = 0; // a new match: song from the top
   begin();
 }
 
 /* The match is over, or you left: fade the song out and rewind it. */
 export function stopMusic() {
   wanted = false;
-  if (!audio || audio.paused) return;
+  if (!audio) return;
+  if (audio.paused) {
+    audio.currentTime = 0; // it already ended: just rewind for next time
+    return;
+  }
   const song = audio;
   fadeTo(0, MUSIC_FADE_OUT_MS, () => {
     if (wanted) return; // a new match started meanwhile

@@ -5,20 +5,25 @@ import {
   DEFAULT_LOOK,
   DEFAULT_FRAME,
   FRAMES,
-  BANNERS,
   findItem,
   ownsItem,
   rankFor,
+  rankPlaceRewards,
+  rewardItems,
+  rewardName,
   fliesForReaching,
   levelFor,
   xpToFinishLevel,
 } from "./catalog";
-import type { Look } from "./catalog";
+import type { Look, Reward } from "./catalog";
+import type { PublicCard } from "./game/types";
 import { MESSAGES, fill } from "./messages";
 import type { MessageKey } from "./messages";
 import { newlyReached } from "./achievements";
 import { setMusicEnabled, setMusicVolume } from "./music";
-import { setSoundEnabled } from "./sound";
+import { countGame, progressOn, unclaimed } from "./missions";
+import type { MissionProgress } from "./missions";
+import { playSound, setSoundEnabled } from "./sound";
 import { toast } from "./toast";
 
 /*
@@ -43,7 +48,6 @@ export type Language = "en" | "es";
 export type Settings = {
   language: Language;
   lowPower: boolean; // fewer animations
-  colorblind: boolean; // adds shapes to colors
   autocorrect: boolean; // lets the keyboard fix typed words
   sound: boolean; // sound effects
   music: boolean; // the match music
@@ -69,7 +73,9 @@ export type HistoryEntry = {
   jinxes: number;
   flies: number;
   xp?: number;
+  rankChange?: number; // ranked only: rank points really won or lost
   bonus?: number; // the beginner bonus that was applied (1 = none)
+  rankBefore?: number; // ranked only: rank points before, which set the rank rewards
   at: number; // when it ended (milliseconds since 1970)
 };
 
@@ -109,7 +115,14 @@ export type GameSummary = {
   fastestJinx: number | null;
 };
 
-export type Friend = { code: string; name: string };
+export type Friend = {
+  code: string;
+  name: string;
+  // A copy of their profile from when you added them in a game, so you can
+  // open it from the Friends page. (Friends added by code don't have one.)
+  look?: Look;
+  card?: PublicCard;
+};
 
 export type Save = {
   name: string;
@@ -119,7 +132,6 @@ export type Save = {
   rankPoints: number;
   owned: string[]; // ids of shop items you own
   look: Look; // what your frog wears
-  banner: string;
   frame: string; // the frame around your profile picture
   friends: Friend[];
   blocked: Friend[]; // players whose chat and reactions you never see
@@ -128,6 +140,7 @@ export type Save = {
   stats: Stats;
   history: HistoryEntry[]; // newest first
   achievements: string[]; // ids of achievements already collected
+  missions: MissionProgress; // today's missions (see missions.ts)
   daily: { last: string; streak: number }; // the daily gift
 };
 
@@ -143,14 +156,12 @@ export const NEW_SAVE: Save = {
   rankPoints: 0,
   owned: [DEFAULT_LOOK.skin, DEFAULT_LOOK.hat, DEFAULT_LOOK.costume],
   look: DEFAULT_LOOK,
-  banner: BANNERS[0].id,
   frame: DEFAULT_FRAME,
   friends: [],
   blocked: [],
   settings: {
     language: "en",
     lowPower: false,
-    colorblind: false,
     autocorrect: true,
     sound: true,
     music: true,
@@ -167,6 +178,7 @@ export const NEW_SAVE: Save = {
   },
   history: [],
   achievements: [],
+  missions: { day: "", have: {}, claimed: [] },
   daily: { last: "", streak: 0 },
 };
 
@@ -209,7 +221,7 @@ export function normalizeSave(value: unknown): Save {
   const settings = { ...NEW_SAVE.settings };
   const oldSettings = record(saved.settings);
   settings.language = oldSettings.language === "es" ? "es" : "en";
-  for (const key of ["lowPower", "colorblind", "autocorrect", "sound", "music"] as const)
+  for (const key of ["lowPower", "autocorrect", "sound", "music"] as const)
     if (typeof oldSettings[key] === "boolean") settings[key] = oldSettings[key];
   if (typeof oldSettings.musicVolume === "number" && Number.isFinite(oldSettings.musicVolume))
     settings.musicVolume = Math.min(1, Math.max(0, oldSettings.musicVolume));
@@ -220,13 +232,13 @@ export function normalizeSave(value: unknown): Save {
   stats.fastestJinx = typeof oldStats.fastestJinx === "number" && Number.isFinite(oldStats.fastestJinx)
     ? count(oldStats.fastestJinx) : null;
   const daily = record(saved.daily);
+  const missions = record(saved.missions);
   return {
     ...NEW_SAVE,
     name: typeof saved.name === "string" ? saved.name.slice(0, 16) : "",
     friendCode: typeof saved.friendCode === "string" && /^FROG-[A-Z2-9]{5}$/.test(saved.friendCode) ? saved.friendCode : "",
     xp: count(saved.xp), flies: count(saved.flies, NEW_SAVE.flies), rankPoints: count(saved.rankPoints),
     owned, look, settings, stats,
-    banner: BANNERS.some((item) => item.id === saved.banner) ? saved.banner as string : NEW_SAVE.banner,
     frame: FRAMES.some((item) => item.id === saved.frame) ? saved.frame as string : DEFAULT_FRAME,
     friends: friends(saved.friends), blocked: friends(saved.blocked),
     achievements: ids(saved.achievements), claimed: ids(saved.claimed),
@@ -235,6 +247,11 @@ export function normalizeSave(value: unknown): Save {
       Number.isFinite(entry.flies) && Number.isFinite(entry.jinxes) &&
       ["casual", "ranked"].includes(entry.kind) && ["duo", "tournament"].includes(entry.mode)
     ).slice(0, HISTORY_KEPT) : [],
+    missions: {
+      day: typeof missions.day === "string" ? missions.day : "",
+      have: Object.fromEntries(Object.entries(record(missions.have)).map(([id, have]) => [id, count(have)])),
+      claimed: ids(missions.claimed),
+    },
     daily: { last: typeof daily.last === "string" ? daily.last : "", streak: count(daily.streak) },
   };
 }
@@ -305,17 +322,33 @@ function applySettings(settings: Settings) {
   const root = document.documentElement;
   root.lang = settings.language;
   root.dataset.lowPower = String(settings.lowPower);
-  root.dataset.colorblind = String(settings.colorblind);
   setSoundEnabled(settings.sound);
   setMusicEnabled(settings.music);
   setMusicVolume(settings.musicVolume);
 }
 
 /* Today's date as "2026-11-14", in the player's own time zone. */
-function today(offsetDays = 0) {
+export function today(offsetDays = 0) {
   const date = new Date();
   date.setDate(date.getDate() + offsetDays);
   return date.toLocaleDateString("en-CA");
+}
+
+/* "Court Jester outfit unlocked!" when a reward outfit is given. */
+function outfitToast(prize: Reward) {
+  const name = rewardName(prize);
+  if (!name) return;
+  toast({
+    title: {
+      en: `${name.en} outfit unlocked!`,
+      es: `¡Traje ${name.es} desbloqueado!`,
+    },
+    body: {
+      en: "A new hat and robe, in your shop",
+      es: "Sombrero y túnica nuevos, en tu tienda",
+    },
+    icon: "gift",
+  });
 }
 
 /* Flies in the daily gift: 25 on day one, 10 more each day in a row, up to day 7. */
@@ -403,7 +436,12 @@ export const player = {
   buy(itemId: string) {
     const save = read();
     const item = findItem(itemId);
-    if (!item || save.owned.includes(itemId) || save.flies < item.price)
+    if (
+      !item ||
+      ("reward" in item && item.reward) || // rewards are never sold
+      save.owned.includes(itemId) ||
+      save.flies < item.price
+    )
       return false;
     store({
       ...save,
@@ -419,13 +457,6 @@ export const player = {
     const item = findItem(itemId);
     if (!item || !ownsItem(save.owned, itemId)) return;
     store({ ...save, look: { ...save.look, [item.kind]: itemId } });
-  },
-
-  setBanner(bannerId: string) {
-    const save = read();
-    const banner = BANNERS.find((entry) => entry.id === bannerId);
-    if (banner && levelFor(save.xp).level >= banner.level)
-      store({ ...save, banner: bannerId });
   },
 
   setFrame(frameId: string) {
@@ -455,13 +486,21 @@ export const player = {
   },
 
   /* Adds a friend. Returns "added", "exists", or "self". */
-  addFriend(code: string, name: string) {
+  addFriend(
+    code: string,
+    name: string,
+    profile?: { look: Look; card: PublicCard | null },
+  ) {
     const save = read();
     const cleanCode = code.trim().toUpperCase();
     if (cleanCode === save.friendCode) return "self" as const;
     if (save.friends.some((friend) => friend.code === cleanCode))
       return "exists" as const;
-    const friend = { code: cleanCode, name: name.trim().slice(0, 16) };
+    const friend: Friend = { code: cleanCode, name: name.trim().slice(0, 16) };
+    if (profile?.card) {
+      friend.look = profile.look;
+      friend.card = profile.card;
+    }
     store({
       ...save,
       friends: [...save.friends, friend],
@@ -469,6 +508,40 @@ export const player = {
       blocked: save.blocked.filter((entry) => entry.code !== cleanCode),
     });
     return "added" as const;
+  },
+
+  /* Testing tool (take out before launch): a made-up friend with a full
+     profile, to see how a friend's profile looks. */
+  addTestFriend() {
+    const save = read();
+    const code = "FROG-TEST1";
+    if (save.friends.some((friend) => friend.code === code)) return;
+    const friend: Friend = {
+      code,
+      name: "Sir Croaksalot",
+      look: {
+        skin: "skin-plum",
+        hat: "hat-royal",
+        costume: "costume-royal",
+        pad: "pad-gold",
+      },
+      card: {
+        level: 14,
+        rankPoints: 320,
+        frame: "frame-crown",
+        friendCode: code,
+        stats: {
+          games: 86,
+          wins: 19,
+          rankedGames: 40,
+          jinxes: 212,
+          firstTryJinxes: 37,
+          fastestJinx: 2400,
+        },
+        achievements: ["first-jinx", "mind-meld", "speedy", "jinx-25"],
+      },
+    };
+    store({ ...save, friends: [...save.friends, friend] });
   },
 
   removeFriend(code: string) {
@@ -501,15 +574,30 @@ export const player = {
   ) {
     const save = read();
     if (save.claimed.includes(gameId)) return false;
-    // New players get more (see beginnerBonus).
+    // Your rank changes ranked rewards (see rankRewards), and new players
+    // get more (see beginnerBonus).
+    if (summary.kind === "ranked")
+      rewards = rankPlaceRewards(summary.placement, save.rankPoints);
     const bonus = beginnerBonus(levelFor(save.xp).level);
     rewards = boostRewards(rewards, bonus);
     const next = withXp(save, Math.max(0, rewards.xp));
+    // You can never go below 0 rank points, so a loss may be smaller.
+    const rankPoints = Math.max(0, next.rankPoints + rewards.rankPoints);
     const stats = save.stats;
     const fastest =
       summary.fastestJinx === null
         ? stats.fastestJinx
         : Math.min(summary.fastestJinx, stats.fastestJinx ?? Infinity);
+    // Today's missions move forward. Flies from a finished mission of an
+    // earlier day that nobody collected are handed over now.
+    const day = today();
+    const late = save.missions.day === day ? [] : unclaimed(save.missions);
+    const lateFlies = late.reduce((sum, mission) => sum + mission.reward, 0);
+    const missionsBefore = progressOn(save, day);
+    const missions = countGame(missionsBefore, summary);
+    const justDone = unclaimed(missions).filter(
+      (mission) => !unclaimed(missionsBefore).includes(mission),
+    );
     const entry: HistoryEntry = {
       id: gameId,
       kind: summary.kind,
@@ -518,13 +606,17 @@ export const player = {
       jinxes: summary.jinxes,
       flies: rewards.flies,
       xp: rewards.xp,
+      rankChange:
+        summary.kind === "ranked" ? rankPoints - save.rankPoints : undefined,
       bonus,
+      rankBefore: summary.kind === "ranked" ? save.rankPoints : undefined,
       at: Date.now(),
     };
     store({
       ...next,
-      flies: next.flies + Math.max(0, rewards.flies),
-      rankPoints: Math.max(0, next.rankPoints + rewards.rankPoints),
+      flies: next.flies + Math.max(0, rewards.flies) + lateFlies,
+      missions,
+      rankPoints,
       claimed: [...save.claimed, gameId].slice(-40),
       stats: {
         games: stats.games + 1,
@@ -537,6 +629,19 @@ export const player = {
       history: [entry, ...save.history].slice(0, HISTORY_KEPT),
     });
 
+    if (lateFlies)
+      toast({
+        title: { en: "Yesterday's missions", es: "Misiones de ayer" },
+        flies: lateFlies,
+        icon: "mission",
+      });
+    for (const mission of justDone)
+      toast({
+        title: { en: "Mission complete!", es: "¡Misión cumplida!" },
+        body: mission.text,
+        icon: "mission",
+      });
+
     // Celebrate a new level or rank.
     const levelBefore = levelFor(save.xp).level;
     const levelAfter = levelFor(next.xp).level;
@@ -545,10 +650,10 @@ export const player = {
       for (let level = levelBefore + 1; level <= levelAfter; level++)
         flies += fliesForReaching(level);
       toast({
-        title: { en: `Level ${levelAfter}!`, es: `¡Nivel ${levelAfter}!` },
+        title: { en: `Mastery ${levelAfter}!`, es: `¡Maestría ${levelAfter}!` },
         body: {
-          en: "New banners and frames may be unlocked.",
-          es: "Puede que haya banners y marcos nuevos.",
+          en: "New frames may be unlocked.",
+          es: "Puede que haya marcos nuevos.",
         },
         flies,
         icon: "star",
@@ -575,10 +680,20 @@ export const player = {
     if (save.daily.last === today()) return 0;
     const streak = save.daily.last === today(-1) ? save.daily.streak + 1 : 1;
     const flies = dailyGiftFor(streak);
+    // 5 and 10 days in a row also give an outfit (hat and robe).
+    const prizes: Reward[] = [];
+    if (streak >= 5) prizes.push("streak5");
+    if (streak >= 10) prizes.push("streak10");
+    const fresh = prizes.filter(
+      (prize) => !rewardItems(prize).every((id) => save.owned.includes(id)),
+    );
     store({
       ...save,
       flies: save.flies + flies,
       daily: { last: today(), streak },
+      owned: [
+        ...new Set([...save.owned, ...fresh.flatMap((prize) => rewardItems(prize))]),
+      ],
     });
     toast({
       title: { en: "Daily gift!", es: "¡Regalo diario!" },
@@ -586,7 +701,32 @@ export const player = {
       flies,
       icon: "gift",
     });
+    fresh.forEach(outfitToast);
     return flies;
+  },
+
+  /* Gives the sign-up outfit (once). Called when you sign in with email. */
+  claimSignup() {
+    const save = read();
+    const ids = rewardItems("signup");
+    if (ids.every((id) => save.owned.includes(id))) return;
+    store({ ...save, owned: [...new Set([...save.owned, ...ids])] });
+    outfitToast("signup");
+  },
+
+  /* Collects the Flies of one of today's missions, once it is complete. */
+  claimMission(missionId: string) {
+    const save = read();
+    const day = today();
+    const progress = progressOn(save, day);
+    const mission = unclaimed(progress).find((entry) => entry.id === missionId);
+    if (!mission) return;
+    store({
+      ...save,
+      flies: save.flies + mission.reward,
+      missions: { ...progress, claimed: [...progress.claimed, missionId] },
+    });
+    playSound("coin");
   },
 
   updateSettings(change: Partial<Settings>) {
@@ -611,6 +751,21 @@ export const player = {
     const save = read();
     const { level, xpIntoLevel } = levelFor(save.xp);
     store(withXp(save, xpToFinishLevel(level) - xpIntoLevel));
+  },
+
+  /* Straight to the first point of the next rank. */
+  gainRank() {
+    const save = read();
+    const { next } = rankFor(save.rankPoints);
+    if (next) store({ ...save, rankPoints: next.points });
+  },
+
+  /* Testing tool: adds rank points. Returns your points before and after. */
+  addRankPoints(amount: number) {
+    const save = read();
+    const after = save.rankPoints + amount;
+    store({ ...save, rankPoints: after });
+    return { before: save.rankPoints, after };
   },
 
   addFlies(amount: number) {

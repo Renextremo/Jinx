@@ -1,0 +1,706 @@
+/* ==========================================================================
+   JINX! on phones
+   --------------------------------------------------------------------------
+   Loaded last, so these rules win over the other style files. Nothing here
+   touches computers: every rule sits inside a "small screen" block.
+
+     1. Every page  - top bar and big buttons that fit
+     2. Lobby       - START stays in reach at the bottom
+     3. Ranked page - the play buttons come sooner
+     4. Matches     - everything fits above and around the keyboard
+     5. Phones held sideways
+     6. Pop-up boxes - scroll when they are taller than the screen
+     7. Rounds held upright - everything a size smaller
+   ========================================================================== */
+
+/* 1. EVERY PAGE ------------------------------------------------------------- */
+@media (max-width: 480px) {
+  /* Rooms keep only Home, Back and the logo, on phones too. */
+  html[data-page="room"] .topbar .topbar-nav.topbar-nav {
+    display: none;
+  }
+  html[data-page="room"] .topbar.topbar::after {
+    display: none;
+  }
+
+  /* Long labels (PRACTICE NOW) shrink instead of running off the screen. */
+  .page .push-xl .push-cap {
+    padding-inline: 1em;
+    font-size: clamp(1.5rem, 7.2vw, 2.4rem);
+  }
+
+  /* Taller, so a thumb can grab it (it looks the same). */
+  .volume-slider {
+    height: 2.75rem;
+  }
+}
+/* Small phones: Missions, Flies and the four menus fit on one line. */
+@media (max-width: 400px) {
+  .topbar .topbar-nav {
+    gap: 0.35rem;
+  }
+  .topbar .menu-btn {
+    width: clamp(2.35rem, 12vw, 3rem);
+    border-radius: 16px;
+  }
+  .topbar .flies-pill {
+    min-width: 0;
+    height: 2.8rem;
+    padding: 0 0.55rem 0 0.3rem;
+    font-size: 1.1rem;
+  }
+}
+
+/* Pages with two lines of buttons have room for bigger ones. */
+@media (max-width: 400px) {
+  .topbar:has(.topbar-start) .menu-btn {
+    width: 13.5vw;
+  }
+}
+/* While today's gift is waiting, there is one more button than fits on the
+   line, so the Flies move to the next one. */
+@media (max-width: 640px) {
+  .topbar:not(:has(.topbar-start)) .topbar-nav:has(.gift-btn) {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    row-gap: 0.7rem;
+  }
+  .topbar:not(:has(.topbar-start)) .gift-btn ~ .flies-pill {
+    order: 1;
+  }
+}
+@media (max-width: 480px) {
+  .topbar:has(.topbar-start):has(.gift-btn) {
+    column-gap: 0.45rem;
+  }
+  .topbar:has(.topbar-start) .gift-btn ~ .flies-pill {
+    order: 2;
+  }
+}
+
+/* Tablets and small windows: the pages with Home and Back don't have room
+   for everything on one line either, so the menus get their own line. */
+@media (min-width: 480.02px) and (max-width: 940px) {
+  html:not([data-page="room"]) .topbar:has(.topbar-start) {
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    row-gap: 0.7rem;
+
+    &::after {
+      content: "";
+      flex-basis: 100%;
+      order: 1;
+    }
+    .topbar-start {
+      margin-right: auto;
+    }
+    .topbar-nav {
+      display: contents;
+    }
+    .topbar-nav > .menu-btn:not(.missions-btn) {
+      order: 2;
+    }
+  }
+}
+/* The very smallest phones. */
+@media (max-width: 340px) {
+  .topbar:not(:has(.topbar-start)) .menu-btn {
+    width: 2.25rem;
+  }
+}
+
+/* 2. LOBBY ------------------------------------------------------------------ */
+@media (max-width: 55.99rem) {
+  /* The lobby is a long scroll on a phone, so START (or "waiting for the
+     leader") stays at the bottom of the screen the whole time. */
+  .lobby-root > section:last-child {
+    position: sticky;
+    bottom: 0;
+    z-index: 20;
+    gap: 0.4rem;
+    margin: 0 -0.75rem -3rem;
+    padding: 1.6rem 0.75rem calc(0.7rem + env(safe-area-inset-bottom));
+    background: linear-gradient(180deg, transparent, #0d0518 1.6rem);
+  }
+  .lobby-root #start-help {
+    min-height: 0;
+    font-size: 0.85rem;
+    line-height: 1.25;
+  }
+  .lobby-root > section:last-child .notice:empty {
+    display: none;
+  }
+  .lobby-root .btn-small {
+    min-height: 2.75rem;
+  }
+}
+
+/* Seats: one slim row per player. (On computers they grow with their box;
+   here that would mean growing with the whole screen.) */
+@media (max-width: 55.99rem) {
+  .lobby-teams .team-grid.is-duo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lobby-teams .team-grid .team-card.team-card {
+    grid-template-rows: none;
+    gap: 0.45rem;
+    min-height: 0;
+    padding: 0.55rem;
+    border-radius: 18px;
+  }
+  .lobby-teams .team-grid .team-card-title {
+    font-size: 1rem;
+  }
+  .lobby-teams .team-grid.team-grid .seat {
+    gap: 0.6rem;
+    min-height: 3.3rem;
+    padding: 0.3rem 0.6rem;
+  }
+  .lobby-teams .team-grid.team-grid .seat .frog-face {
+    width: 2.5rem;
+    height: 2.5rem;
+    border-width: 3px;
+  }
+  .lobby-teams .team-grid.team-grid .seat-info {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+  .lobby-teams .team-grid.team-grid .seat-info .seat-name {
+    flex: 0 1 auto;
+    font-size: 1.05rem;
+  }
+  .lobby-teams .team-grid.team-grid .seat-tags {
+    flex: none;
+    flex-wrap: nowrap;
+  }
+  .lobby-teams .team-grid.team-grid .seat-tags .tag {
+    padding: 0 0.5rem;
+    font-size: 0.72rem;
+  }
+  .lobby-teams .team-grid.team-grid .seat-empty {
+    font-size: 0.95rem;
+  }
+  .lobby-teams .team-grid.team-grid .kick {
+    flex: none;
+    width: 2.25rem;
+    height: 2.25rem;
+    font-size: 1rem;
+  }
+}
+@media (max-width: 640px) {
+  .lobby-root .lobby-layout,
+  .lobby-root .lobby-side {
+    gap: 0.8rem;
+  }
+  .lobby-root .panel {
+    padding: 0.8rem;
+  }
+  .lobby-root .panel-title {
+    font-size: 1.2rem;
+  }
+  .lobby-code .code-chip {
+    font-size: 1.8rem;
+  }
+  .lobby-root .team-grid {
+    gap: 0.7rem;
+  }
+  .lobby-chat .chat-list {
+    height: 9rem;
+    min-height: 0;
+  }
+  .lobby-root > section:last-child .push-cap {
+    font-size: 1.5rem;
+  }
+}
+
+/* 3. RANKED PAGE ------------------------------------------------------------ */
+@media (max-width: 640px) {
+  .ranked-page .rank-badge {
+    width: 6.5rem;
+  }
+  .ranked-page .ranked-main > *,
+  .ranked-page .ranked-main .grid > * {
+    min-width: 0;
+  }
+  .ranked-page .push-sm .push-cap {
+    padding-inline: 0.8em;
+    font-size: clamp(1rem, 5vw, 1.35rem);
+  }
+  .ranked-page .ranked-find .push-cap {
+    font-size: clamp(1.7rem, 9vw, 2.2rem);
+  }
+  .ranked-page .rank-card {
+    gap: 0.5rem;
+    padding-block: 1rem;
+  }
+  .ranked-page .ranked-play {
+    gap: 0.6rem;
+    padding-block: 1.1rem;
+  }
+  .ranked-page .ranked-play .hub-icon {
+    width: 3.6rem;
+    height: 3.6rem;
+    border-radius: 18px;
+  }
+  .ranked-page .ranked-play .hub-icon svg {
+    width: 1.9rem;
+    height: 1.9rem;
+  }
+}
+
+/* 4. MATCHES ---------------------------------------------------------------- 
+   A round is one locked screen, exactly as tall as the phone's screen
+   (app/lib/round-screen.ts measures it). The frogs take the height that is
+   left, so nothing ever needs scrolling. The keyboard covers the bottom
+   part without changing any sizes.                                         */
+@media (max-width: 640px), (max-height: 500px) {
+  html[data-round],
+  html[data-round] body {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+  html[data-round] .app-shell {
+    position: fixed;
+    top: var(--round-top, 0);
+    left: 0;
+    right: 0;
+    height: var(--round-height, 100dvh);
+    min-height: 0;
+    overflow: hidden;
+    touch-action: pan-x pinch-zoom; /* only the row of words swipes */
+  }
+  html[data-round] .topbar {
+    flex: none;
+  }
+  /* The background stays put when the phone moves the page for the keyboard. */
+  html[data-round] :is(#sky, .pond-scene) {
+    top: var(--round-pan, 0);
+  }
+  html[data-round] .match-settings-btn {
+    top: calc(0.9rem + var(--round-top, 0px));
+  }
+  .arena.is-own {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .arena.is-own > .hud {
+    flex: none;
+  }
+  .arena.is-own .hud {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+  }
+  .arena.is-own .stage-pill {
+    padding: 0.1rem 0.7rem;
+    font-size: 0.95rem;
+  }
+  .arena.is-own .race {
+    grid-column: 1 / -1;
+    gap: 0.4rem;
+  }
+  .arena.is-own .race-side {
+    padding: 0.3rem 0.45rem;
+  }
+  .arena.is-own .race-side .hint {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-height: 1.2;
+  }
+
+  /* Overtime, You're through...: sits at the very top, between Home and the
+     gear, so the round doesn't move when it appears. */
+  .arena.is-own > .ribbon {
+    position: absolute;
+    top: 0.5rem;
+    left: 4.1rem;
+    right: 4.3rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    width: auto;
+    height: 3.1rem;
+    max-width: 28rem;
+    margin: 0 auto;
+    padding: 0 0.6rem;
+    line-height: 1.1;
+  }
+  /* In casual the Missions button is next to Home. */
+  body:where(:has(.topbar-start .missions-btn)) .arena.is-own > .ribbon {
+    left: 7.2rem;
+    padding: 0 0.3rem;
+  }
+  body:where(:has(.topbar-start .missions-btn)) .arena.is-own > .ribbon strong {
+    font-size: 0.92rem;
+  }
+  body:where(:has(.topbar-start .missions-btn)) .arena.is-own > .ribbon > span {
+    font-size: 0.64rem;
+    line-height: 1.05;
+  }
+  .arena.is-own > .ribbon strong {
+    font-size: 1.05rem;
+    line-height: 1.1;
+  }
+  .arena.is-own > .ribbon > span {
+    font-size: 0.72rem;
+  }
+  /* With a SKIP button there is only room for the title beside it. */
+  .arena.is-own > .ribbon:has(.skip-btn) {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    text-align: left;
+  }
+  .arena.is-own > .ribbon:has(.skip-btn) > span {
+    display: none;
+  }
+  .arena.is-own > .ribbon .skip-btn {
+    flex: none;
+    min-height: 2.3rem;
+    margin: 0;
+    padding-block: 0;
+  }
+  /* The stars next to your team already count these. */
+  .arena.is-own .middle > .tag {
+    display: none;
+  }
+
+  .arena.is-own > .scene:not(.is-compact) {
+    container-type: size;
+    flex: 1;
+    align-content: start;
+    min-height: 0;
+    margin-top: 0.25rem;
+    padding-bottom: 0;
+  }
+
+  /* What to do, then the words so far on one line you can swipe. */
+  .arena.is-own .middle {
+    gap: 0.3rem;
+    justify-content: center;
+    min-height: 5.2rem;
+    padding-top: 0;
+  }
+  .arena.is-own .prompt {
+    font-size: 1.3rem;
+  }
+  .arena.is-own .history {
+    display: flex;
+    width: 100%;
+    gap: 0.9rem;
+    overflow: auto hidden;
+    scrollbar-width: none;
+  }
+  .arena.is-own .history-row {
+    flex: none;
+    grid-template-columns: 1fr 1rem 1fr;
+    gap: 0.35rem;
+  }
+  .arena.is-own .history-row:first-child {
+    margin-left: auto;
+  }
+  .arena.is-own .history-row:last-child {
+    margin-right: auto;
+  }
+  .arena.is-own .history-word {
+    max-width: 8rem;
+  }
+  /* Hot / Warm / Cold pops up over the words instead of pushing them. */
+  .arena.is-own .heat {
+    position: absolute;
+    bottom: 0;
+    z-index: 2;
+  }
+
+  .arena.is-own .bubble {
+    min-height: 4.6rem;
+    margin-bottom: 0.8rem;
+  }
+  /* The box itself says "Your word", so the label above it can go. */
+  .arena.is-own form.bubble .bubble-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .arena.is-own .bubble-form {
+    flex-direction: row;
+    gap: 0.3rem;
+  }
+  .arena.is-own .bubble-input {
+    width: 100%;
+    height: 2.9rem;
+    padding: 0.2rem 0.4rem;
+    font-size: 1.1rem; /* under 16px, iPhones zoom in when you tap it */
+  }
+  .arena.is-own .bubble-input::placeholder {
+    font-size: clamp(0.85rem, 4vw, 1.1rem);
+  }
+  .arena.is-own .bubble-go {
+    min-width: 2.75rem;
+    padding: 0;
+  }
+
+  /* The frogs take the height that is left: the scene's height (100cqh)
+     minus the words, the bubble and the name tag. */
+  .arena.is-own .actor-body {
+    --rest: 17rem;
+    width: clamp(0rem, (100cqh - var(--rest)) * 0.85, min(100%, 13.5rem));
+  }
+  .arena.is-own .scene:not(.is-compact) .actor-name {
+    max-width: 100%;
+    margin-top: 1.3rem;
+    gap: 0.45rem;
+    padding: 0.15rem 0.9rem 0.15rem 0.25rem;
+    border-width: 3px;
+    font-size: 1rem;
+  }
+  .arena.is-own .scene:not(.is-compact) .nametag-pic {
+    flex: none;
+    width: 2.1rem;
+    height: 2.1rem;
+  }
+}
+
+/* 5. PHONES HELD SIDEWAYS ---------------------------------------------------
+   Very little height: the timer and both teams share one line, and the
+   frogs stand at the sides with the words between them.                     */
+@media (max-height: 500px) and (min-width: 641px) {
+  html[data-page="room"] .menu-btn-label {
+    display: none;
+  }
+  html[data-page="room"] .topbar .menu-btn,
+  html[data-page="room"] .match-settings-btn.match-settings-btn {
+    width: 2.75rem;
+    height: 2.75rem;
+    min-height: 0;
+    padding: 0 0 0.1rem;
+    border-radius: 14px;
+  }
+  .arena.is-own .scene:not(.is-compact) .actor-name.actor-name {
+    margin-top: 0.4rem;
+    border-width: 2px;
+    font-size: 0.9rem;
+  }
+  .arena.is-own .hud {
+    grid-template-columns: auto minmax(0, 0.7fr) minmax(0, 1.6fr);
+  }
+  .arena.is-own .race {
+    grid-column: auto;
+  }
+  .arena.is-own .actor-body {
+    --rest: 9rem;
+  }
+  .arena.is-own .bubble.bubble {
+    min-height: 4.2rem;
+    margin-bottom: 0.6rem;
+  }
+  .arena.is-own .scene:not(.is-compact) .nametag-pic.nametag-pic {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+}
+
+/* Short phones: less air around everything, so the frogs stay bigger. */
+@media (max-width: 640px) {
+  @container (max-height: 26rem) {
+    .arena.is-own .middle {
+      min-height: 4rem;
+    }
+    .arena.is-own .scene:not(.is-compact) .actor-name {
+      margin-top: 0.8rem;
+    }
+    .arena.is-own .actor-body {
+      --rest: 15.4rem;
+    }
+  }
+}
+
+/* Screens with very little height (a tiny window, two apps sharing the
+   screen): the buttons at the top and the name tags step aside, so the rest
+   still fits.                                                              */
+@media (max-width: 640px), (max-height: 500px) {
+  html[data-round="short"] :is(.topbar, .match-settings-btn, .arena .actor-name) {
+    display: none;
+  }
+  html[data-round="short"] .arena.is-own {
+    padding-top: 0.5rem;
+  }
+  html[data-round="short"] .arena.is-own .race-side .hint {
+    display: none;
+  }
+  /* No room at the top now: the banner takes the teams' place. */
+  html[data-round="short"] .arena.is-own > .ribbon {
+    position: relative;
+    inset: auto;
+    flex: none;
+    /* One line, exactly as tall as the score it replaces, so nothing moves. */
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    width: 100%;
+    max-width: none;
+    height: 2.07rem;
+    margin-bottom: 0.4rem;
+  }
+  html[data-round="short"] .arena.is-own > .ribbon strong {
+    flex: none;
+    font-size: 0.95rem;
+  }
+  html[data-round="short"] .arena.is-own > .ribbon > span {
+    font-size: 0.64rem;
+    line-height: 1.05;
+  }
+  html[data-round="short"] .arena.is-own:has(> .ribbon) .race {
+    display: none;
+  }
+  html[data-round="short"] .arena.is-own .race-side {
+    padding-block: 0.1rem;
+  }
+  html[data-round="short"] .arena.is-own .actor-body {
+    --rest: 12.8rem;
+  }
+  html[data-round="short"] .arena.is-own .middle {
+    min-height: 3.9rem;
+  }
+  html[data-round="short"] .arena.is-own .prompt {
+    font-size: 1.15rem;
+    line-height: 1.15;
+  }
+}
+@media (max-height: 500px) and (min-width: 641px) {
+  html[data-round="short"] .arena.is-own .actor-body {
+    --rest: 7.4rem;
+  }
+}
+
+/* 6. POP-UP BOXES -----------------------------------------------------------
+   On a short screen a box taller than the screen scrolls, so its last
+   buttons (like "Leave match") can always be reached.                      */
+@media (max-width: 640px), (max-height: 500px) {
+  .dialog-backdrop {
+    place-items: safe center;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
+/* 7. ROUND, PHONE HELD UPRIGHT: SMALLER -------------------------------------
+   Everything a size down with space around it, so the two frogs and their
+   lily pads stand apart and nothing touches the edges.                     */
+@media (max-width: 640px) {
+  html[data-round="full"] .topbar {
+    position: relative;
+    padding-top: 0.7rem;
+  }
+  html[data-round="full"] .topbar .topbar-logo {
+    position: absolute;
+    top: 1.15rem;
+    left: 50%;
+    margin: 0;
+    translate: -50% 0;
+  }
+  html[data-round] .topbar .menu-btn,
+  html[data-round] .match-settings-btn.match-settings-btn {
+    width: 2.6rem;
+    height: 2.6rem;
+    min-height: 0;
+    padding: 0 0 0.1rem;
+    border-radius: 14px;
+  }
+  html[data-round] .match-settings-btn {
+    top: calc(0.7rem + var(--round-top, 0px));
+  }
+
+  .arena.is-own {
+    width: min(100% - 2rem, 25rem);
+    padding-top: 0.6rem;
+  }
+  .arena.is-own .hud {
+    gap: 0.4rem 0.5rem;
+  }
+  .arena.is-own .stage-pill {
+    padding: 0 0.6rem;
+    font-size: 0.82rem;
+  }
+  .arena.is-own .timer {
+    height: 1.35rem;
+  }
+  .arena.is-own .timer-text {
+    font-size: 0.9rem;
+  }
+  .arena.is-own .race-side {
+    padding: 0.2rem 0.4rem;
+  }
+  .arena.is-own .race-name {
+    font-size: 0.82rem;
+  }
+  .arena.is-own .race-side .hint.hint {
+    font-size: 0.68rem !important;
+  }
+  .arena.is-own .race-faces .frog-face {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+  .arena.is-own .prompt {
+    font-size: 1.15rem;
+  }
+  .arena.is-own .history-word {
+    font-size: 0.8rem;
+  }
+
+  .arena.is-own > .scene:not(.is-compact) {
+    column-gap: 1rem;
+    /* Tall phones: part of the spare height goes above the frogs. */
+    margin-top: clamp(0.25rem, (var(--round-height, 100dvh) - 40rem) * 0.3, 4.5rem);
+  }
+  .arena.is-own .bubble {
+    min-height: 3.9rem;
+    margin-bottom: 0.7rem;
+    padding: 0.35rem;
+    border-width: 3px;
+    border-radius: 18px;
+  }
+  .arena.is-own .bubble-label {
+    font-size: 0.7rem;
+  }
+  .arena.is-own .bubble-input {
+    height: 2.5rem;
+    font-size: 1rem; /* not under 16px: iPhones would zoom in */
+  }
+  .arena.is-own .bubble-go {
+    min-width: 2.4rem;
+  }
+  .arena.is-own .seal {
+    width: 1.6rem;
+    height: 1.6rem;
+    margin: 0 auto 0.3rem;
+    border-width: 2px;
+    font-size: 1rem;
+  }
+
+  .arena.is-own .actor-body {
+    width: clamp(0rem, (100cqh - var(--rest)) * 0.85, min(72%, 8.5rem));
+  }
+  .arena.is-own .scene:not(.is-compact) .actor-name {
+    margin-top: 1rem;
+    padding: 0.1rem 0.7rem 0.1rem 0.2rem;
+    border-width: 2px;
+    font-size: 0.85rem;
+  }
+  .arena.is-own .scene:not(.is-compact) .nametag-pic {
+    width: 1.6rem;
+    height: 1.6rem;
+  }
+}

@@ -15,6 +15,8 @@ import type { LeaveCost, PlayerView } from "./game/types";
  *            not in a match (then the top bar shows all its buttons)
  *   asking   where you want to go, while the "Leave the match?" box is open
  *   card     the id of the player whose profile card is open, if any
+ *   missions may the Missions button show in this room? (Not while you are
+ *            playing ranked.)
  *
  * The room screen keeps `cost` up to date. The top bar's Home button and
  * the game's Leave button call askToLeave(); the room screen shows the box.
@@ -25,7 +27,12 @@ type MatchNote = {
   card: string | null;
 };
 
-let note: MatchNote = { cost: null, asking: null, card: null };
+const EMPTY: MatchNote = {
+  cost: null,
+  asking: null,
+  card: null,
+};
+let note: MatchNote = EMPTY;
 const listeners = new Set<() => void>();
 
 function update(next: Partial<MatchNote>) {
@@ -38,7 +45,6 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
-const EMPTY: MatchNote = { cost: null, asking: null, card: null };
 
 export function useMatch() {
   return useSyncExternalStore(

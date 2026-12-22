@@ -5,29 +5,23 @@ import type { CSSProperties } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { callGame, profileOf } from "../../lib/game/client";
-import type { QueueView, RankedMode } from "../../lib/game/types";
+import type { QueueView } from "../../lib/game/types";
 import { usePlayer, useReady } from "../../lib/player";
 import { forgetCurrentPage, startLoading } from "../../lib/nav";
-import { FriendsIcon, RobotIcon } from "../Icons";
 import T from "../T";
 import { clockText } from "./shared";
 
 /*
  * RankedSearch
  * ------------
- * The "Finding a match…" screen, at /ranked/bots and /ranked/players.
- * Opening the page starts the search; leaving it (Cancel, Back, Home)
- * stops it.
- *
- *   bots     a tournament is ready almost at once
- *   players  waits until 16 real frogs are searching at the same time
+ * The "Finding a match…" screen, at /ranked/find. Opening the page starts
+ * the search; leaving it (Cancel, Back, Home) stops it. How long it takes
+ * is up to the server (see "Ranked matchmaking" in server.ts).
  *
  * The page checks in with the server every 800 ms. Once the server has
  * made a tournament, it shows "Match found!" for a moment and opens it.
  */
-const NOT_MANY_AFTER_MS = 20000; // when to suggest playing vs bots instead
-
-export default function RankedSearch({ mode }: { mode: RankedMode }) {
+export default function RankedSearch() {
   const save = usePlayer();
   const ready = useReady();
   const router = useRouter();
@@ -52,11 +46,10 @@ export default function RankedSearch({ mode }: { mode: RankedMode }) {
         const answer = await callGame({
           type: "queue",
           profile: profile.current,
-          mode,
         });
         if (cancelled || !answer.queue) return;
-        if (answer.queue.standing.banMsLeft > 0 && mode === "players") {
-          // Timed out from playing with people: stop searching.
+        if (answer.queue.standing.banMsLeft > 0) {
+          // Timed out for leaving matches: stop searching.
           setBanned(answer.queue.standing.banMsLeft);
           callGame({ type: "unqueue" }).catch(() => {});
           return;
@@ -87,26 +80,15 @@ export default function RankedSearch({ mode }: { mode: RankedMode }) {
       clearTimeout(timer);
       if (!found) callGame({ type: "unqueue" }).catch(() => {});
     };
-  }, [mode, ready, router]);
+  }, [ready, router]);
 
   const needed = queue?.needed ?? 16;
-  const foundCount = queue?.roomCode
-    ? needed
-    : (queue?.found ?? (mode === "players" ? 1 : 0));
+  const foundCount = queue?.roomCode ? needed : (queue?.found ?? 1);
   const waited = queue?.waitedMs ?? 0;
 
   return (
     <section className="flex flex-col items-center">
       <div className="panel search-screen flex w-full max-w-lg flex-col items-center gap-5 text-center">
-        <span
-          className={`hub-icon ${mode === "players" ? "hub-icon-yellow" : ""}`}
-        >
-          {mode === "players" ? <FriendsIcon /> : <RobotIcon />}
-        </span>
-        <h2 className="panel-title !mb-0">
-          <T k={mode === "players" ? "ranked.vsPlayers" : "ranked.vsBots"} />
-        </h2>
-
         {banned !== null ? (
           <p className="notice is-red" role="status">
             <T k="ranked.banned" values={{ t: clockText(banned + 999) }} />
@@ -134,33 +116,18 @@ export default function RankedSearch({ mode }: { mode: RankedMode }) {
             </div>
 
             <p className="panel-title !mb-0" aria-live="polite">
-              <T
-                k={
-                  queue?.roomCode
-                    ? "ranked.matched"
-                    : mode === "players"
-                      ? "ranked.searchingPlayers"
-                      : "ranked.searching"
-                }
-              />
+              <T k={queue?.roomCode ? "ranked.matched" : "ranked.searching"} />
             </p>
 
-            {mode === "players" && !queue?.roomCode && (
-              <>
-                <p className="hint">
-                  <T
-                    k="ranked.playersSearching"
-                    values={{ n: queue?.searching ?? 1, max: needed }}
-                  />
-                  {" · "}
-                  {clockText(waited)}
-                </p>
-                {waited > NOT_MANY_AFTER_MS && (
-                  <p className="hint">
-                    <T k="ranked.notEnough" />
-                  </p>
-                )}
-              </>
+            {!queue?.roomCode && (
+              <p className="hint">
+                <T
+                  k="ranked.playersSearching"
+                  values={{ n: queue?.searching ?? 1, max: needed }}
+                />
+                {" · "}
+                {clockText(waited)}
+              </p>
             )}
           </>
         )}
@@ -171,12 +138,6 @@ export default function RankedSearch({ mode }: { mode: RankedMode }) {
             <Link href="/ranked" className="btn btn-dark">
               <T k={banned !== null ? "nav.back" : "ranked.cancel"} />
             </Link>
-            {mode === "players" &&
-              (banned !== null || waited > NOT_MANY_AFTER_MS) && (
-                <Link href="/ranked/bots" replace className="btn btn-yellow">
-                  <T k="ranked.vsBotsButtonSmall" />
-                </Link>
-              )}
           </div>
         )}
       </div>

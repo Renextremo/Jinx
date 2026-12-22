@@ -1,4 +1,10 @@
 import type { CSSProperties } from "react";
+import { makeRandom } from "../lib/seeded-random";
+import PondPads from "./PondPads";
+import PondReeds, { leaf } from "./PondReeds";
+import PondRocks from "./PondRocks";
+import { FarShore, NearShore } from "./PondShore";
+import { FarForest, Forest, ForestShade, LeafShapes } from "./PondTrees";
 
 /*
  * PondScene
@@ -8,10 +14,11 @@ import type { CSSProperties } from "react";
  * adds everything below it:
  *
  *   back   a glow along the horizon, a moon, misty hills and trees
+ *   shore  the bank all around the water (see PondShore.tsx)
  *   middle the water: the sky's colors reflected in it, the moon's soft
  *          glow, drifting mist, little splashes (ripples), lily pads and a
  *          lotus flower
- *   front  grassy banks, reeds and cattails that sway, and grass
+ *   front  reeds and cattails that sway, mossy rocks, and grass
  *          blades along the bottom
  *   on top fireflies that drift and blink
  *
@@ -26,59 +33,11 @@ import type { CSSProperties } from "react";
  * by a seeded random generator, so they look hand-placed but never change.
  */
 
-/* Same number recipe as NightSky.tsx: same seed in, same numbers out. */
-function makeRandom(seed: number) {
-  let value = seed;
-  // Skip the first few numbers: small seeds start out too alike.
-  for (let i = 0; i < 5; i++) value = (value * 16807) % 2147483647;
-  return () => {
-    value = (value * 16807) % 2147483647;
-    return (value - 1) / 2147483646;
-  };
-}
-
-const HORIZON = 455; // where the water meets the trees, on the 1000-tall grid
+const HORIZON = 455; // the foot of the trees, on the 1000-tall grid
+const WATER_TOP = 485; // where the water starts, hidden under the far bank
 const MOON_X = 1180; // where the moon sits across the sky
 
-/* ---- Trees along the far shore -------------------------------------------- */
-type Tree = { x: number; h: number; w: number; kind: "pine" | "round" };
-function makeTrees(): Tree[] {
-  const random = makeRandom(7);
-  const trees: Tree[] = [];
-  let x = -40;
-  while (x < 1660) {
-    // Fewer, smaller trees in the middle, so the moon's reflection is clear.
-    const middle = Math.abs(x - 800) < 330;
-    const h = (middle ? 40 : 70) + random() * (middle ? 45 : 120);
-    trees.push({
-      x,
-      h,
-      w: h * (0.32 + random() * 0.18),
-      kind: random() < 0.68 ? "pine" : "round",
-    });
-    x += 14 + random() * (middle ? 46 : 30);
-  }
-  return trees;
-}
-const TREES = makeTrees();
-
-function treePath({ x, h, w, kind }: Tree) {
-  const base = HORIZON + 4;
-  if (kind === "round") {
-    const r = w * 0.75;
-    return `M${x - 3} ${base}V${base - h * 0.45}a${r} ${r * 1.15} 0 1 1 6 0V${base}Z`;
-  }
-  // A pine: three stacked triangles.
-  const layer = (top: number, half: number, bottom: number) =>
-    `M${x} ${top}L${x + half} ${bottom}L${x - half} ${bottom}Z`;
-  return [
-    layer(base - h, w * 0.32, base - h * 0.55),
-    layer(base - h * 0.75, w * 0.42, base - h * 0.25),
-    layer(base - h * 0.5, w * 0.5, base),
-  ].join("");
-}
-
-/* ---- Reeds, cattails and grass in front ------------------------------------ */
+/* ---- Grass in front ------------------------------------ */
 type Blade = {
   x: number;
   y: number;
@@ -108,10 +67,48 @@ function makeBlades(
     shade: random(),
   }));
 }
-/* Grass along the whole bottom edge, and thick reed beds at both sides. */
+/* Grass along the whole bottom edge. */
 const GRASS = makeBlades(11, 120, -20, 1620, 965, 40, 110);
-const REEDS_LEFT = makeBlades(23, 26, -10, 260, 830, 160, 330);
-const REEDS_RIGHT = makeBlades(31, 22, 1360, 1620, 820, 170, 340);
+/* The blades in front of the rocks are treated as close to the viewer:
+   bigger, blurry, and rooted below the edge of the screen. */
+const isByRocks = ({ x }: Blade) => x < 405 || x > 1200;
+/* The rest grows out of the water, in clumps. All the blades of a clump
+   share one waterline, where the rings and the reflection are drawn. */
+type Clump = { x: number; y: number; half: number; blades: Blade[] };
+function makeClumps(blades: Blade[]): Clump[] {
+  const groups: Blade[][] = [];
+  for (const blade of [...blades].sort((a, b) => a.x - b.x)) {
+    const group = groups.at(-1);
+    const near =
+      group && blade.x - group[group.length - 1].x < 13 && blade.x - group[0].x < 62;
+    if (near) group.push(blade);
+    else groups.push([blade]);
+  }
+  return (
+    groups
+      .map((group) => {
+        const y = group.reduce((sum, b) => sum + b.y, 0) / group.length - 44;
+        const left = group[0].x;
+        const right = group[group.length - 1].x;
+        return {
+          x: (left + right) / 2,
+          y,
+          half: (right - left) / 2 + 13,
+          blades: group.map((b) => ({ ...b, y: y + (b.y - 980) * 0.2 })),
+        };
+      })
+      // Far ones first, so nearer clumps are drawn over them.
+      .sort((a, b) => a.y - b.y)
+  );
+}
+const GRASS_CLUMPS = makeClumps(GRASS.filter((blade) => !isByRocks(blade)));
+const GRASS_NEAR = GRASS.filter(isByRocks).map((blade) => ({
+  ...blade,
+  y: blade.y + 55,
+  h: blade.h * 1.6,
+  lean: blade.lean * 1.3,
+  w: blade.w * 1.9,
+}));
 
 function bladePath({ x, y, h, lean, w }: Blade) {
   // A curved blade: wide at the bottom, a point at the top.
@@ -120,95 +117,77 @@ function bladePath({ x, y, h, lean, w }: Blade) {
   return `M${x - w} ${y}Q${x - w * 0.3 + lean * 0.35} ${y - h * 0.55} ${tipX} ${tipY}Q${x + w * 0.4 + lean * 0.35} ${y - h * 0.5} ${x + w} ${y}Z`;
 }
 const GRASS_SHADES = ["#0f2a22", "#14352a", "#1a4031", "#0c211b"];
-const REED_SHADES = ["#13332a", "#183d31", "#1f4a39", "#102a23"];
 
-/* Cattails: a stalk with a brown velvet head. */
-const CATTAILS = [
-  { x: 120, y: 840, h: 300, lean: 14, delay: 0.3 },
-  { x: 190, y: 850, h: 250, lean: -8, delay: 1.6 },
-  { x: 60, y: 860, h: 220, lean: 20, delay: 2.4 },
-  { x: 1450, y: 830, h: 310, lean: -16, delay: 0.9 },
-  { x: 1520, y: 845, h: 240, lean: 10, delay: 2.1 },
-];
-
-/* ---- Lily pads floating on the water ------------------------------------- */
-const PADS = [
-  { x: 330, y: 700, r: 70, tilt: -8, flower: true, delay: 0 },
-  { x: 430, y: 760, r: 46, tilt: 12, flower: false, delay: 1.4 },
-  { x: 250, y: 780, r: 38, tilt: 4, flower: false, delay: 2.2 },
-  { x: 1180, y: 690, r: 58, tilt: 10, flower: false, delay: 0.7 },
-  { x: 1290, y: 740, r: 76, tilt: -6, flower: true, delay: 1.9 },
-  { x: 1090, y: 770, r: 34, tilt: -14, flower: false, delay: 2.8 },
-  { x: 640, y: 560, r: 30, tilt: 6, flower: false, delay: 1.1 },
-  { x: 980, y: 585, r: 26, tilt: -4, flower: false, delay: 0.4 },
-];
-
-/* A lily pad seen from the side: a flat ellipse with a wedge cut out. */
-function LilyPad({ x, y, r, tilt, flower, delay }: (typeof PADS)[number]) {
-  const ry = r * 0.36;
-  return (
-    <g className="pond-bob" style={{ "--delay": `${delay}s` } as CSSProperties}>
-      <g transform={`translate(${x} ${y}) rotate(${tilt * 0.3})`}>
-        {/* Shadow on the water */}
-        <ellipse
-          cx="4"
-          cy={ry * 0.5}
-          rx={r * 1.02}
-          ry={ry * 0.9}
-          fill="#05020c"
-          opacity="0.45"
-        />
-        {/* The pad, with its notch */}
-        <path
-          d={`M0 0L${r * 0.978} ${-ry * 0.208}A${r} ${ry} 0 1 0 ${r * 0.978} ${ry * 0.208}Z`}
-          fill="url(#pond-pad)"
-          stroke="#0c2416"
-          strokeWidth="3"
-        />
-        {/* Veins */}
-        <path
-          d={`M0 0L${-r * 0.7} ${-ry * 0.5}M0 0L${-r * 0.8} ${ry * 0.35}M0 0L${-r * 0.1} ${ry * 0.9}M0 0L${r * 0.45} ${ry * 0.75}`}
-          stroke="#7fd48e"
-          strokeOpacity="0.35"
-          strokeWidth="2"
-        />
-        {/* A soft glow where the light falls, on the top left */}
-        <ellipse
-          cx={-r * 0.35}
-          cy={-ry * 0.3}
-          rx={r * 0.5}
-          ry={ry * 0.45}
-          fill="url(#pond-pad-light)"
-        />
-        {flower && <Lotus r={r} />}
-      </g>
+/* One clump of grass standing in the water, with its reflection. Every leaf
+   is folded like the reeds, and a thinner one grows beside it. */
+function GrassClump({ x, y, half, blades }: Clump) {
+  const leaves = blades.flatMap((blade, index) => {
+    const side = blade.lean > 0 ? 1 : -1;
+    const thin = leaf({
+      x: blade.x + side * (3 + blade.w * 0.5),
+      y: blade.y,
+      h: blade.h * (0.5 + blade.shade * 0.3),
+      lean: blade.lean * 0.6 + side * 12,
+      w: 2.2 + blade.w * 0.14,
+      bent: index % 4 === 0,
+    });
+    const main = leaf({ ...blade, w: blade.w * 0.62, bent: blade.shade > 0.9 });
+    return [thin, main];
+  });
+  const join = (part: "whole" | "shade" | "light") =>
+    leaves.map((one) => one[part]).join("");
+  // All leaves of one clump sway together, as one drawing.
+  const drawn = (
+    <g
+      className="pond-sway is-grass"
+      style={
+        {
+          "--delay": `${blades[0].delay}s`,
+          transformOrigin: `${x.toFixed(1)}px ${y.toFixed(1)}px`,
+        } as CSSProperties
+      }
+    >
+      <path
+        d={join("whole")}
+        fill="url(#pond-grass)"
+        stroke="#081d19"
+        strokeWidth="0.9"
+        strokeLinejoin="round"
+      />
+      <path d={join("shade")} fill="#06201d" opacity="0.36" />
+      <path
+        d={join("light")}
+        fill="none"
+        stroke="#a9dba3"
+        strokeWidth="0.8"
+        opacity="0.32"
+      />
     </g>
   );
-}
-
-/* A pink lotus flower sitting on a pad, softly glowing. */
-function Lotus({ r }: { r: number }) {
-  const s = r / 70;
+  const id = `pond-clump-${Math.round(x)}`;
+  const line = y - 9; // the surface of the water
   return (
-    <g transform={`translate(${-r * 0.2} ${-r * 0.12}) scale(${s})`}>
-      <ellipse cx="0" cy="-8" rx="46" ry="30" fill="#ff9fd0" opacity="0.18" />
-      {[-34, -17, 17, 34].map((angle) => (
+    <g>
+      {/* The reflection: the same blades upside down, shorter and faint */}
+      <g
+        transform={`translate(0 ${line * 1.55}) scale(1 -0.55)`}
+        opacity="0.4"
+      >
+        <use href={`#${id}`} />
+      </g>
+      <g id={id}>{drawn}</g>
+      {/* Where the water meets the stems. Only wide clumps get a ring. */}
+      <g fill="none" stroke="#b9a5f0">
         <path
-          key={angle}
-          d="M0 0C-9 -14 -7 -32 0 -42C7 -32 9 -14 0 0Z"
-          transform={`rotate(${angle})`}
-          fill="url(#pond-petal)"
-          stroke="#7a1f52"
-          strokeWidth="2"
+          d={`M${x - half} ${line}Q${x} ${line + 9} ${x + half} ${line}`}
+          strokeWidth="1.4"
+          strokeLinecap="round"
+          opacity="0.28"
         />
-      ))}
-      <path
-        d="M0 0C-11 -16 -8 -38 0 -50C8 -38 11 -16 0 0Z"
-        fill="url(#pond-petal)"
-        stroke="#7a1f52"
-        strokeWidth="2"
-      />
-      <ellipse cx="0" cy="-6" rx="7" ry="4" fill="#ffe14d" />
+        {half > 30 && (
+          <ellipse cx={x} cy={line + 1} rx={half + 14} ry="10" opacity="0.1" />
+        )}
+      </g>
     </g>
   );
 }
@@ -247,10 +226,20 @@ const WIND = [
 
 /* ---- Ripples spreading out now and then ----------------------------------- */
 const RIPPLES = [
-  { x: 560, y: 660, delay: 0 },
-  { x: 900, y: 720, delay: 2.6 },
-  { x: 760, y: 840, delay: 5.1 },
-  { x: 1040, y: 610, delay: 3.8 },
+  { x: 800, y: 660, delay: 4 },
+  { x: 810, y: 830, delay: 16 },
+];
+
+/* x, y from the middle of the moon, and their size. */
+const MOON_CRATERS = [
+  [-16, -20, 5],
+  [24, 8, 5.5],
+  [-18, 20, 4],
+  [14, -30, 3.6],
+  [2, 34, 4.4],
+  [-36, 4, 3.4],
+  [36, -16, 3],
+  [4, 8, 2.4],
 ];
 
 export default function PondScene() {
@@ -295,35 +284,22 @@ export default function PondScene() {
             <stop offset="0" stopColor="#3a2170" />
             <stop offset="1" stopColor="#24124a" />
           </linearGradient>
-          <linearGradient id="pond-trees" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#1a0d36" />
-            <stop offset="1" stopColor="#120828" />
+          {/* Grass in the water */}
+          <linearGradient
+            id="pond-grass"
+            gradientUnits="userSpaceOnUse"
+            x1="0"
+            y1="840"
+            x2="0"
+            y2="945"
+          >
+            <stop offset="0" stopColor="#4c8f5f" />
+            <stop offset="0.45" stopColor="#28634a" />
+            <stop offset="1" stopColor="#0e2c27" />
           </linearGradient>
-          {/* Grassy banks, lit a little from the sky */}
-          <linearGradient id="pond-bank" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#24563f" />
-            <stop offset="0.25" stopColor="#173a2c" />
-            <stop offset="1" stopColor="#081610" />
-          </linearGradient>
-          {/* Lily pads: lit from the top left, darker towards the bottom
-              right, so they look like soft rounded leaves. */}
-          <radialGradient id="pond-pad" cx="0.32" cy="0.25" r="0.85">
-            <stop offset="0" stopColor="#5cbb76" />
-            <stop offset="0.55" stopColor="#2f8048" />
-            <stop offset="1" stopColor="#174a2f" />
-          </radialGradient>
-          <radialGradient id="pond-pad-light">
-            <stop offset="0" stopColor="#d8ffe0" stopOpacity="0.28" />
-            <stop offset="1" stopColor="#d8ffe0" stopOpacity="0" />
-          </radialGradient>
-          <linearGradient id="pond-petal" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#ffe3f1" />
-            <stop offset="1" stopColor="#f472b6" />
-          </linearGradient>
-
           {/* Only the water: reflections and lights stay below the trees */}
           <clipPath id="pond-water-clip">
-            <rect x="0" y={HORIZON} width="1600" height={1000 - HORIZON} />
+            <rect x="0" y={WATER_TOP} width="1600" height={1000 - WATER_TOP} />
           </clipPath>
           <filter
             id="pond-blur-wind"
@@ -344,6 +320,17 @@ export default function PondScene() {
             <feGaussianBlur stdDeviation="8" />
           </filter>
           <filter
+            id="pond-blur-near"
+            colorInterpolationFilters="sRGB"
+            filterUnits="userSpaceOnUse"
+            x="-60"
+            y="780"
+            width="1720"
+            height="300"
+          >
+            <feGaussianBlur stdDeviation="2.6" />
+          </filter>
+          <filter
             id="pond-blur-reflect"
             x="-5%"
             y="-20%"
@@ -353,6 +340,8 @@ export default function PondScene() {
             <feGaussianBlur stdDeviation="2.5 6" />
           </filter>
         </defs>
+
+        <LeafShapes />
 
         {/* ---- Back: glow, moon, hills, trees ---- */}
         <rect
@@ -364,40 +353,52 @@ export default function PondScene() {
         />
         <circle cx={MOON_X} cy="150" r="150" fill="url(#pond-moon-glow)" />
         <circle cx={MOON_X} cy="150" r="52" fill="url(#pond-moon)" />
-        <circle cx={MOON_X - 16} cy="138" r="9" fill="#cdb8f0" opacity="0.5" />
-        <circle cx={MOON_X + 18} cy="166" r="6" fill="#cdb8f0" opacity="0.45" />
-        <circle cx={MOON_X + 10} cy="128" r="4" fill="#cdb8f0" opacity="0.4" />
+        {/* Its grey seas, and craters with a bright lower lip */}
+        <g transform={`translate(${MOON_X} 150)`}>
+          <g fill="#b9a3e6" opacity="0.42">
+            <path d="M-30 -22Q-20 -36 -6 -32Q4 -30 2 -20Q10 -16 4 -8Q-4 -2 -12 -7Q-22 -2 -28 -8Q-36 -13 -30 -22Z" />
+            <path d="M10 -2Q20 -10 30 -4Q40 2 34 14Q32 24 22 22Q14 26 10 16Q2 8 10 -2Z" />
+            <path d="M-24 12Q-14 6 -8 14Q-2 22 -10 28Q-20 34 -26 26Q-32 18 -24 12Z" />
+          </g>
+          {MOON_CRATERS.map(([x, y, r]) => (
+            <g key={x}>
+              <circle cx={x} cy={y} r={r} fill="#a58dd8" opacity="0.5" />
+              <path
+                d={`M${x - r} ${y + 0.6}A${r} ${r} 0 0 0 ${x + r} ${y + 0.6}`}
+                fill="none"
+                stroke="#fffdf2"
+                strokeWidth="1.1"
+                opacity="0.8"
+              />
+            </g>
+          ))}
+        </g>
 
         <path
           d={`M0 ${HORIZON - 40}C180 ${HORIZON - 120} 320 ${HORIZON - 70} 470 ${HORIZON - 95}S760 ${HORIZON - 40} 900 ${HORIZON - 70}S1240 ${HORIZON - 130} 1400 ${HORIZON - 80}S1560 ${HORIZON - 60} 1600 ${HORIZON - 75}V${HORIZON + 5}H0Z`}
           fill="url(#pond-hills)"
           opacity="0.9"
         />
-        <g fill="url(#pond-trees)">
-          {TREES.map((tree, index) => (
-            <path key={index} d={treePath(tree)} />
-          ))}
-        </g>
+        <FarForest />
+        <Forest />
 
         {/* ---- Water ---- */}
         <rect
           x="0"
-          y={HORIZON}
+          y={WATER_TOP}
           width="1600"
-          height={1000 - HORIZON}
+          height={1000 - WATER_TOP}
           fill="url(#pond-water)"
         />
         <g clipPath="url(#pond-water-clip)">
           {/* The trees, upside down and blurry: their reflection */}
           <g
-            transform={`translate(0 ${HORIZON * 2 + 8}) scale(1 -1)`}
+            transform={`translate(0 ${HORIZON * 2 + 78}) scale(1 -1)`}
             fill="#0d0620"
             opacity="0.55"
             filter="url(#pond-blur-reflect)"
           >
-            {TREES.map((tree, index) => (
-              <path key={index} d={treePath(tree)} />
-            ))}
+            <ForestShade />
           </g>
           {/* Wind ruffling the water: soft bright patches drifting across */}
           <g className="pond-wind" filter="url(#pond-blur-wind)" fill="#d9c8ff">
@@ -422,23 +423,24 @@ export default function PondScene() {
           <ellipse
             className="pond-moon-light"
             cx={MOON_X}
-            cy={HORIZON + 4}
+            cy={WATER_TOP + 10}
             rx="260"
             ry="320"
             fill="url(#pond-moon-water)"
           />
         </g>
+        <FarShore />
         {/* Mist drifting low over the water */}
         <g className="pond-mist" filter="url(#pond-blur-soft)" fill="#cbb5ff">
-          <ellipse cx="400" cy={HORIZON + 10} rx="380" ry="22" opacity="0.18" />
+          <ellipse cx="400" cy={HORIZON + 48} rx="380" ry="22" opacity="0.18" />
           <ellipse
             cx="1100"
-            cy={HORIZON + 22}
+            cy={HORIZON + 58}
             rx="420"
             ry="26"
             opacity="0.14"
           />
-          <ellipse cx="760" cy={HORIZON + 46} rx="300" ry="16" opacity="0.1" />
+          <ellipse cx="760" cy={HORIZON + 84} rx="300" ry="16" opacity="0.1" />
         </g>
         {/* Ripples */}
         {RIPPLES.map((ripple, index) => (
@@ -453,106 +455,34 @@ export default function PondScene() {
           />
         ))}
         {/* Lily pads */}
-        {PADS.map((pad, index) => (
-          <LilyPad key={index} {...pad} />
-        ))}
+        <PondPads />
 
-        {/* ---- Front: banks, reeds, grass ---- */}
-        {/* Left bank */}
-        <path
-          d="M-20 760C60 735 150 742 230 770C300 795 340 840 360 900C372 940 380 970 380 1010H-20Z"
-          fill="url(#pond-bank)"
-        />
-        <path
-          d="M-20 760C60 735 150 742 230 770C300 795 340 840 360 900"
-          stroke="#5fae86"
-          strokeOpacity="0.3"
-          strokeWidth="4"
-          fill="none"
-        />
-        {/* Right bank */}
-        <path
-          d="M1620 740C1540 718 1450 726 1380 752C1300 782 1255 830 1236 890C1224 932 1220 968 1222 1010H1620Z"
-          fill="url(#pond-bank)"
-        />
-        <path
-          d="M1620 740C1540 718 1450 726 1380 752C1300 782 1255 830 1236 890"
-          stroke="#5fae86"
-          strokeOpacity="0.3"
-          strokeWidth="4"
-          fill="none"
-        />
-        {/* Reeds and cattails, swaying */}
-        {[...REEDS_LEFT, ...REEDS_RIGHT].map((blade, index) => (
-          <path
-            key={`reed-${index}`}
-            className="pond-sway"
-            d={bladePath(blade)}
-            fill={REED_SHADES[Math.floor(blade.shade * REED_SHADES.length)]}
-            style={
-              {
-                "--delay": `${blade.delay}s`,
-                transformOrigin: `${blade.x}px ${blade.y}px`,
-              } as CSSProperties
-            }
-          />
+        {/* ---- Front: reeds, rocks, grass ---- */}
+        <PondReeds />
+        {/* Mossy rocks, in front of the reeds so the reeds grow from behind */}
+        <PondRocks />
+        {/* Grass growing out of the water */}
+        {GRASS_CLUMPS.map((clump) => (
+          <GrassClump key={clump.x} {...clump} />
         ))}
-        {CATTAILS.map((tail, index) => (
-          <g
-            key={`tail-${index}`}
-            className="pond-sway is-slow"
-            style={
-              {
-                "--delay": `${tail.delay}s`,
-                transformOrigin: `${tail.x}px ${tail.y}px`,
-              } as CSSProperties
-            }
-          >
+        <NearShore />
+        {/* Close-up grass in front of the rocks, out of focus */}
+        <g filter="url(#pond-blur-near)">
+          {GRASS_NEAR.map((blade, index) => (
             <path
-              d={`M${tail.x} ${tail.y}Q${tail.x + tail.lean * 0.4} ${tail.y - tail.h * 0.5} ${tail.x + tail.lean} ${tail.y - tail.h}`}
-              stroke="#1f4a39"
-              strokeWidth="5"
-              fill="none"
-              strokeLinecap="round"
+              key={`near-${index}`}
+              className="pond-sway is-grass"
+              d={bladePath(blade)}
+              fill={GRASS_SHADES[Math.floor(blade.shade * GRASS_SHADES.length)]}
+              style={
+                {
+                  "--delay": `${blade.delay}s`,
+                  transformOrigin: `${blade.x}px ${blade.y}px`,
+                } as CSSProperties
+              }
             />
-            <rect
-              x={tail.x + tail.lean * 0.9 - 9}
-              y={tail.y - tail.h * 0.92}
-              width="18"
-              height="58"
-              rx="9"
-              fill="#6b3f22"
-              stroke="#2b160a"
-              strokeWidth="3"
-              transform={`rotate(${tail.lean * 0.12} ${tail.x + tail.lean * 0.9} ${tail.y - tail.h * 0.8})`}
-            />
-            <rect
-              x={tail.x + tail.lean * 0.9 - 5}
-              y={tail.y - tail.h * 0.9}
-              width="4"
-              height="40"
-              rx="2"
-              fill="#b07a4a"
-              opacity="0.6"
-              transform={`rotate(${tail.lean * 0.12} ${tail.x + tail.lean * 0.9} ${tail.y - tail.h * 0.8})`}
-            />
-          </g>
-        ))}
-        {/* Grass along the bottom */}
-        {GRASS.map((blade, index) => (
-          <path
-            key={`grass-${index}`}
-            className="pond-sway is-grass"
-            d={bladePath(blade)}
-            fill={GRASS_SHADES[Math.floor(blade.shade * GRASS_SHADES.length)]}
-            style={
-              {
-                "--delay": `${blade.delay}s`,
-                transformOrigin: `${blade.x}px ${blade.y}px`,
-              } as CSSProperties
-            }
-          />
-        ))}
+          ))}
+        </g>
       </svg>
 
       {/* Fireflies */}

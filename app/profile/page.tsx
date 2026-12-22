@@ -4,7 +4,7 @@ import { ChunkyT } from "../components/T";
 
 /*
  * The page at "/profile".
- * Your card, your frog, and the banners and pictures you have unlocked.
+ * Your card, your frog, and the frames you have unlocked.
  *
  * This file is only the frame: the title, and the screen inside it. The
  * real work is in app/components/ProfileScreen.tsx.

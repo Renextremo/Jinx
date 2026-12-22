@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { forgetCurrentPage, previousPage, startLoading } from "../../lib/nav";
 import { setRoomExit } from "../../lib/match";
 import { MUSIC_FADE_OUT_MS, startMusic, stopMusic } from "../../lib/music";
-import { callGame, profileOf, useClock, useRoom } from "../../lib/game/client";
+import { useClock, useRoom } from "../../lib/game/client";
 import type { MessageKey } from "../../lib/messages";
 import { leavePenalty } from "../../lib/catalog";
 import {
@@ -30,8 +30,8 @@ import Lobby from "./Lobby";
 import Results from "./Results";
 import Spectate from "./Spectate";
 import MatchSettings from "./MatchSettings";
-import OutJinxed from "./OutJinxed";
-import { yourTeam } from "./shared";
+import Tally from "./Tally";
+import { tallyMatch, yourTeam } from "./shared";
 
 /*
  * RoomScreen
@@ -43,7 +43,9 @@ import { yourTeam } from "./shared";
  *   intro                -> Interlude  (meet your teammate, the bracket)
  *   play / overtime      -> Arena      (if your team is playing)
  *                        -> Spectate   (if you are waiting on other matches)
- *   break                -> Interlude  (stage results, next round countdown)
+ *   tally                -> Tally      (who made more Jinxes? then you find
+ *                                       out if you passed)
+ *   break                -> Interlude  (the bracket, next round countdown)
  *   knocked out / done   -> Results    (and your rewards are collected)
  *                           or Spectate, if you chose to keep watching
  */
@@ -59,14 +61,19 @@ export default function RoomScreen({ code }: { code: string }) {
   /* ---- Are you in the middle of a match? -----------------------------------
      While you are, the top bar hides its menus, and Home asks before
      leaving (see app/lib/match.ts). Being knocked out, or the game being
-     over, ends the match for you. */
+     over, ends the match for you. While the results are being counted you
+     still count as in it, or the menus would give the answer away. */
   const match = useMatch();
   const inMatch =
     !!view &&
     view.phase !== "lobby" &&
     view.phase !== "done" &&
     !!view.teams.find(
-      (entry) => entry.members.includes(view.you) && entry.status !== "out",
+      (entry) =>
+        entry.members.includes(view.you) &&
+        (entry.status !== "out" ||
+          (view.phase === "tally" &&
+            !!tallyMatch(view)?.teams.includes(entry.id))),
     );
   const cost = inMatch ? view!.leaveCost : null;
   useEffect(() => {
@@ -79,15 +86,6 @@ export default function RoomScreen({ code }: { code: string }) {
     },
     [],
   );
-
-  // The background matches the kind of game: casual rooms sit by the night
-  // pond, like the Casual screen; ranked games get the red sky. (SkyTheme.tsx
-  // handles every other page.)
-  const kind = view?.kind;
-  useLayoutEffect(() => {
-    if (kind === "ranked") document.documentElement.dataset.sky = "ranked";
-    else delete document.documentElement.dataset.sky;
-  }, [kind]);
 
   // The match music plays while a round is on (it starts right after the
   // 3 second countdown) and your team is still in. As the round's timer
@@ -126,7 +124,8 @@ export default function RoomScreen({ code }: { code: string }) {
 
   // Collect rewards (and record stats) the moment they appear. claimRewards
   // ignores a game it has already counted. The fanfare plays only the first
-  // time: a win tune for champions, a sad trombone for everyone else.
+  // time: a win tune for champions, a sad one for a duo without a Jinx. (Teams
+  // that were knocked out already heard theirs with OUT-JINXED.)
   useEffect(() => {
     if (!gameKey || !rewards || !view || !team) return;
     const counted = player.claimRewards(gameKey, rewards, {
@@ -138,11 +137,9 @@ export default function RoomScreen({ code }: { code: string }) {
       fastestJinx: team.fastestJinx,
     });
     if (counted) {
-      const happy =
-        view.settings.mode === "duo"
-          ? team.totalJinxes > 0
-          : team.placement === 1;
-      playSound(happy ? "win" : "lose");
+      const duo = view.settings.mode === "duo";
+      const happy = duo ? team.totalJinxes > 0 : team.placement === 1;
+      if (happy || duo) playSound(happy ? "win" : "lose");
     }
     // Only re-run when a new game's rewards arrive.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -157,29 +154,9 @@ export default function RoomScreen({ code }: { code: string }) {
       playSound("start");
   }, [phaseKey]);
 
-  /* PLAY AGAIN in ranked. Against bots a fresh tournament starts right away:
-     leave this one, ask the server for a new one, and go straight there.
-     Against players you go back to the Ranked page to search again. */
-  const [findingGame, setFindingGame] = useState(false);
-  async function playAgain() {
-    if (!view || findingGame) return;
-    if (!view.vsBots) return leave();
-    setFindingGame(true);
-    startLoading();
-    try {
-      const problem = await act({ type: "leave" });
-      if (problem) throw new Error(problem);
-      const answer = await callGame({
-        type: "queue",
-        profile: profileOf(save),
-        mode: "bots",
-      });
-      if (answer.queue?.roomCode)
-        return router.push(`/room/${answer.queue.roomCode}`);
-    } catch {
-      // Fall through to the Ranked page, where the player can try again.
-    }
-    router.push("/ranked");
+  /* PLAY AGAIN in ranked: leave this one and search for a new match. */
+  function playAgain() {
+    return leave("/ranked/find");
   }
 
   async function leave(to?: unknown) {
@@ -191,7 +168,6 @@ export default function RoomScreen({ code }: { code: string }) {
         : view?.kind === "ranked"
           ? "/ranked"
           : "/casual";
-    const counts = cost === "strike";
     const problem = await act({ type: "leave" });
     // Already out of the room (or the room is gone): just go.
     const alreadyOut =
@@ -204,31 +180,11 @@ export default function RoomScreen({ code }: { code: string }) {
     }
     // Leaving a ranked match early costs rank points (and this game can no
     // longer pay out rewards). This happens quietly: the player was warned
-    // before leaving, so no "-X points" popup afterwards.
+    // before leaving (points and strikes, see LeaveDialog), so no popup
+    // afterwards.
     if ((cost === "points" || cost === "strike") && view)
       player.leftMatch(gameKey, pointsAtStake);
     setMatchCost(null);
-    // Walking out of a ranked game against people: say what it cost.
-    if (counts) {
-      const standing = await callGame({ type: "standing" })
-        .then((answer) => answer.standing)
-        .catch(() => undefined);
-      if (standing) {
-        const n = String(standing.strikes);
-        const fill = (text: string) => text.replace("{n}", n);
-        const body =
-          MESSAGES[
-            standing.banMsLeft > 0 ? "ranked.bannedToast" : "ranked.strikeToast"
-          ];
-        toast({
-          title: {
-            en: fill(MESSAGES["ranked.strikeTitle"].en),
-            es: fill(MESSAGES["ranked.strikeTitle"].es),
-          },
-          body: { en: fill(body.en), es: fill(body.es) },
-        });
-      }
-    }
     startLoading();
     // Leaving takes the room out of your history, so Back never brings you
     // into it again: if you came here from that page, step back to it;
@@ -285,17 +241,11 @@ export default function RoomScreen({ code }: { code: string }) {
     </p>
   );
 
-  // Knocked out because the other team in your match Jinxed first.
-  const yourMatch = view.stages[view.stageIndex]?.matches.find(
-    (match) => !!team && match.teams.includes(team.id),
-  );
-  const rivalId = yourMatch?.teams.find((id) => id && id !== team?.id);
-  const rival = view.teams.find((entry) => entry.id === rivalId);
-  const outJinxed =
-    team?.status === "out" &&
-    !!rival &&
-    rival.firstJinxAt !== null &&
-    (team.firstJinxAt === null || rival.firstJinxAt < team.firstJinxAt);
+  // The round just ended and your match is one of those being decided.
+  const deciding =
+    view.phase === "tally" &&
+    !!team &&
+    !!tallyMatch(view)?.teams.includes(team.id);
 
   let screen;
   if (view.phase === "lobby") {
@@ -305,20 +255,17 @@ export default function RoomScreen({ code }: { code: string }) {
       </main>
     );
   } else if (
-    outJinxed &&
-    (view.phase === "play" || view.phase === "overtime") &&
-    watching !== gameKey
+    view.phase === "tally" &&
+    (deciding || team?.status !== "out" || watching === gameKey)
   ) {
-    // The other team Jinxed first: your game, dimmed, with OUT-JINXED on
-    // top, then SPECTATE or LEAVE.
+    // Both teams side by side while the Jinxes are counted. Only at the end
+    // of it do you find out: YOU PASSED! or OUT-JINXED!
     screen = (
-      <>
-        <Arena view={view} now={now} act={act} />
-        <OutJinxed
-          onSpectate={() => setWatching(gameKey)}
-          onLeave={() => leave()}
-        />
-      </>
+      <Tally
+        key={`${gameKey}-${view.stageIndex}-${tallyMatch(view)?.overtime}`}
+        view={view}
+        now={now}
+      />
     );
   } else if (
     view.phase === "done" ||
@@ -331,7 +278,6 @@ export default function RoomScreen({ code }: { code: string }) {
         onLeave={leave}
         onWatch={view.phase === "done" ? undefined : () => setWatching(gameKey)}
         onPlayAgain={view.kind === "ranked" ? playAgain : undefined}
-        busy={findingGame}
       />
     );
   } else if (view.phase === "intro") {
@@ -360,7 +306,6 @@ export default function RoomScreen({ code }: { code: string }) {
             : undefined
         }
         onSkip={view.canSkip ? () => act({ type: "skip" }) : undefined}
-        busy={findingGame}
       />
     );
   }

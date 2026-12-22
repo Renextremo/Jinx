@@ -7,7 +7,7 @@ assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(origin.hostname), 'Use a 
 const request = (route, options = {}) => fetch(new URL(route, origin), {
   ...options, signal: AbortSignal.timeout(30000),
 });
-const routes = ['/', '/profile', '/friends', '/shop', '/settings', '/casual', '/ranked', '/how', '/manifest.webmanifest', '/frog/frog.png', '/frog/frog-map.png'];
+const routes = ['/', '/profile', '/friends', '/shop', '/settings', '/casual', '/ranked', '/how', '/manifest.webmanifest', '/frog/frog.png', '/frog/frog-map.png', '/frog/frog-classic.png', '/frog/hat-royal.webp', '/frog/robe-royal.webp'];
 for (const route of routes) {
   const response = await request(route);
   assert.equal(response.status, 200, route);

@@ -64,13 +64,13 @@ export const LAYOUT_PARTS: LayoutPart[] = [
     id: "boxLeft",
     label: "Left word box",
     color: "#60a5fa",
-    selector: `${SCENE} .actor.is-left > .bubble`,
+    selector: `${SCENE} .actor.is-left > .bubble-slot`,
   },
   {
     id: "boxRight",
     label: "Right word box",
     color: "#38bdf8",
-    selector: `${SCENE} .actor.is-right > .bubble`,
+    selector: `${SCENE} .actor.is-right > .bubble-slot`,
   },
   {
     id: "frogLeft",
@@ -125,18 +125,17 @@ export function cleanLayout(raw: unknown): Layout {
 
 export const SAVED_LAYOUT = cleanLayout(saved);
 
-/* The CSS that moves every part by its nudge. On phones the nudges are
-   halved, so a layout made on a computer can't push things off screen.
+/* The CSS that moves every part by its nudge, on wide windows only, so a
+   layout made on a computer can't push things off a smaller screen. (Phones
+   have their own layout in app/phone.css.)
    `includeZero` also writes the parts that aren't moved (the editor needs
    that, to override the saved layout while you try things). */
 export function layoutCss(layout: Layout, includeZero = false) {
-  const rules = (scale: number) =>
-    LAYOUT_PARTS.map((part) => {
-      const { x, y } = layout[part.id] ?? { x: 0, y: 0 };
-      if (!x && !y && !includeZero) return "";
-      return `${part.selector}{translate:${Math.round(x * scale)}px ${Math.round(y * scale)}px;}`;
-    }).join("");
-  const desktop = rules(1);
-  if (!desktop) return "";
-  return `${desktop}@media (max-width:640px){${rules(0.5)}}`;
+  const rules = LAYOUT_PARTS.map((part) => {
+    const { x, y } = layout[part.id] ?? { x: 0, y: 0 };
+    if (!x && !y && !includeZero) return "";
+    return `${part.selector}{translate:${Math.round(x)}px ${Math.round(y)}px;}`;
+  }).join("");
+  if (!rules || includeZero) return rules;
+  return `@media (min-width:1340px){${rules}}`;
 }

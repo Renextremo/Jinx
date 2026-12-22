@@ -1,27 +1,23 @@
-import {
-  COSTUMES,
-  DEFAULT_LOOK,
-  HATS,
-  PADS,
-  BANNERS,
-  FRAMES,
-  SKINS,
-} from "../catalog";
+import { COSTUMES, DEFAULT_LOOK, HATS, PADS, FRAMES, SKINS } from "../catalog";
 import type { Look, Text } from "../catalog";
-import { rankFor } from "../catalog";
+import { rankFor, rankPlaceRewards } from "../catalog";
 import { teamColor, type TeamColor } from "../team-colors";
 import { ACHIEVEMENTS } from "../achievements";
 import {
   autocorrect,
+  dropSymbols,
+  isNumberName,
   botPick,
   checkWord,
   cleanText,
   closeness,
+  isCheating,
   isRude,
   sameWord,
 } from "../words";
 import { learnFrom, learnedHints } from "./learning";
 import { EMOTES } from "./types";
+import { decide, decideByPoints, tallyPlan } from "./tally";
 import type {
   Attempt,
   ChatLine,
@@ -33,7 +29,6 @@ import type {
   PlayerView,
   Profile,
   QueueView,
-  RankedMode,
   Rewards,
   RoomKind,
   RoomSettings,
@@ -77,13 +72,18 @@ export const RANKED_ROUND_SECONDS = 75;
 const RANKED_TEAMS = 8;
 const INTRO_MS = 3000; // countdown before the first stage (3, 2, 1)
 const RANKED_ARRIVE_MS = 1500; // time to get from "Match found!" to the game
-const BREAK_MS = 5000; // results between stages, then the next round starts
+const BREAK_MS = 5000; // the bracket between stages, then the next round starts
+const JINX_SHOW_MS = 3200; // let an overtime Jinx be celebrated before the results
 const OVERTIME_MS = 30000; // sudden death for matches where nobody Jinxed
 const REVEAL_PAUSE_MS = 2200; // let the reveal animation play before bots go again
 const LOBBY_TIMEOUT_MS = 15000; // a player who stops checking in leaves the lobby
 const AWAY_MS = 45000; // a player gone this long mid-game is replaced by a bot
 const ROOM_EXPIRY_MS = 30 * 60 * 1000; // forget rooms nobody has touched in 30 minutes
 const QUEUE_TIMEOUT_MS = 8000; // a queued player who stops checking in is dropped
+/* How long ranked waits for real players before computer frogs fill the
+   empty seats. 0 while the game is not public yet, so a match starts at
+   once. Raise it (for example to 45000) at launch. */
+const RANKED_FILL_MS = 0;
 
 /* Leaving a ranked match against real people mid-game earns a strike.
    Strikes are forgotten after a day without leaving. The third strike and
@@ -122,7 +122,7 @@ type TeamPlay = {
 
 type Team = {
   id: string;
-  name: Text; // "Team Red"...
+  name: Text; // its two frogs: "Saporius & Hugo"
   color: string; // that team's color
   members: string[];
   status: TeamStatus;
@@ -156,6 +156,7 @@ type Room = {
   phase: Phase;
   phaseEndsAt: number | null;
   stageStartedAt: number | null;
+  tallyStartedAt?: number | null;
   stageIndex: number;
   stages: Stage[];
   teams: Map<string, Team>;
@@ -165,13 +166,11 @@ type Room = {
   chatId: number;
   practice: boolean;
   opponents: { skill: number; pace: number }; // how sharp and how slow opponent bots are
-  vsBots: boolean; // ranked against computer frogs
 };
 
 type QueueEntry = {
   token: string;
   profile: Profile;
-  mode: RankedMode;
   joinedAt: number;
   lastSeen: number;
   roomCode: string | null;
@@ -186,11 +185,12 @@ const memory = globalThis as unknown as {
     penalties?: Map<string, Penalty>;
   };
 };
-const store: NonNullable<(typeof memory)["__jinx"]> = (memory.__jinx ??= {
-  rooms: new Map(),
-  queue: [],
-  penalties: new Map(),
-});
+export const store: NonNullable<(typeof memory)["__jinx"]> = (memory.__jinx ??=
+  {
+    rooms: new Map(),
+    queue: [],
+    penalties: new Map(),
+  });
 type Penalty = {
   strikes: number;
   bannedUntil: number | null;
@@ -262,6 +262,71 @@ const BOT_NAMES = [
   "Lirio",
 ];
 
+/* Names for the computer frogs in ranked, who must pass for real people:
+   the kind of names people type in themselves. */
+const PLAYER_NAMES = [
+  "Lucas",
+  "mateo_07",
+  "Sofi",
+  "danii",
+  "Valen",
+  "kevin22",
+  "Martina",
+  "jaycee",
+  "Nico",
+  "frogger99",
+  "Emma",
+  "santi.r",
+  "Isa",
+  "tomas",
+  "Camila",
+  "ollie",
+  "Leo",
+  "sam_k",
+  "Ana",
+  "pepito",
+  "Mia",
+  "Diego",
+  "lulu",
+  "Gabi",
+  "noah.b",
+  "chloe",
+  "Maxi",
+  "jules",
+  "Renata",
+  "benji",
+  "Zoe",
+  "alex",
+  "Fer",
+  "kiki",
+  "Pablo",
+  "luna_x",
+  "Bruno",
+  "maddie",
+  "Juanpi",
+  "Emi",
+  "theo",
+  "Paula",
+  "rafa10",
+  "Elena",
+  "milo",
+  "Abril",
+  "jojo",
+  "Victor",
+  "nina",
+  "Tadeo",
+  "Lily",
+  "carlitos",
+  "Ava",
+  "Joaco",
+  "riley",
+  "Bianca",
+  "Tommy",
+  "vale_m",
+  "Hugo",
+  "Clara",
+];
+
 function randomLook(): Look {
   // Strangers wear the classic outfit fairly often, like real new players.
   if (Math.random() < 0.3) return DEFAULT_LOOK;
@@ -270,7 +335,7 @@ function randomLook(): Look {
     hat: pickOne(HATS).id,
     costume: pickOne(COSTUMES).id,
     // Some strangers show off a fancy lily pad.
-    pad: Math.random() < 0.5 ? pickOne(PADS).id : "pad-classic",
+    pad: Math.random() < 0.5 ? pickOne(PADS).id : DEFAULT_LOOK.pad,
   };
 }
 
@@ -281,7 +346,11 @@ function makeBot(room: Room, now: number, others: Player[] = []): Player {
     [...room.players.values(), ...others].map((player) => player.name),
   );
   const name =
-    pickOne(BOT_NAMES.filter((candidate) => !taken.has(candidate))) ?? "Frog";
+    pickOne(
+      (room.kind === "ranked" ? PLAYER_NAMES : BOT_NAMES).filter(
+        (candidate) => !taken.has(candidate),
+      ),
+    ) ?? "Frog";
   return {
     id: randomId(),
     token: null,
@@ -311,9 +380,6 @@ function cleanCard(card: PublicCard | undefined): PublicCard | null {
   return {
     level: Math.max(1, count(card.level, 999)),
     rankPoints: count(card.rankPoints),
-    banner: BANNERS.some((entry) => entry.id === card.banner)
-      ? card.banner
-      : BANNERS[0].id,
     frame: FRAMES.some((entry) => entry.id === card.frame)
       ? card.frame
       : FRAMES[0].id,
@@ -348,7 +414,6 @@ function botProfile(): { frame: string; card: PublicCard } {
   const wins = Math.floor(games * between(0.05, 0.35));
   const jinxes = Math.floor(games * between(1.2, 3.5));
   const unlockedFrames = FRAMES.filter((entry) => entry.level <= level);
-  const unlockedBanners = BANNERS.filter((entry) => entry.level <= level);
   const frame = pickOne(unlockedFrames).id;
   const letters = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   const code = Array.from({ length: 5 }, () => pickOne([...letters])).join("");
@@ -357,7 +422,6 @@ function botProfile(): { frame: string; card: PublicCard } {
     card: {
       level,
       rankPoints: Math.floor(level * between(5, 70)),
-      banner: pickOne(unlockedBanners).id,
       frame,
       friendCode: `FROG-${code}`,
       stats: {
@@ -522,7 +586,6 @@ function newRoom(
     chatId: 0,
     practice: false,
     opponents: { skill: 0.45, pace: 1.05 },
-    vsBots: false,
   };
   store.rooms.set(room.code, room);
   return room;
@@ -608,8 +671,8 @@ function startGame(room: Room, now: number) {
   room.nextStrangerAt = null;
 
   // Turn every full pair of seats into a team, in random order. Each team
-  // is named after the color of its seat pair (see app/lib/team-colors.ts):
-  // the first pair is Team Red, the second Team Blue, and so on.
+  // gets the color of its seat pair (see app/lib/team-colors.ts): the first
+  // pair is red, the second blue, and so on.
   const pairs: { members: string[]; color: TeamColor }[] = [];
   for (let i = 0; i < room.seats.length; i += 2) {
     const [a, b] = [room.seats[i], room.seats[i + 1]];
@@ -619,7 +682,13 @@ function startGame(room: Room, now: number) {
     const id = `t${index}`;
     room.teams.set(id, {
       id,
-      name: color.name,
+      // Named after its two frogs: "Saporius & Hugo".
+      name: (() => {
+        const names = members
+          .map((id) => room.players.get(id)?.name ?? "?")
+          .join(" & ");
+        return { en: names, es: names };
+      })(),
       color: color.color,
       members,
       status: "waiting",
@@ -847,36 +916,18 @@ function reveal(room: Room, team: Team, at: number) {
     }
     play.chain++; // a Jinx ends the chain; the next attempt starts fresh
 
-    // In overtime, the first Jinx wins the match on the spot.
+    // In overtime the first Jinx decides the match: both teams stop. Who
+    // passed is only told on the results screen, once overtime ends. That
+    // is right after this Jinx is celebrated, if no other match is tied.
     if (room.phase === "overtime") {
-      const match = currentStage(room).matches.find(
-        (entry) =>
-          entry.overtime && !entry.winner && entry.teams.includes(team.id),
-      );
-      if (match) {
-        settleMatch(room, match, team.id, "overtime");
-        if (currentStage(room).matches.every((entry) => entry.winner))
-          finishStage(room, at);
-        return;
-      }
-    }
-
-    // Out-jinxed: in a knockout match, the first team to Jinx wins it, so
-    // the other team is out right away (the screen says "OUT-JINXED"). The
-    // winners keep playing for bonus Jinxes until the round ends.
-    const stage = currentStage(room);
-    if (stage.name !== "free" && play.firstJinxAt === sinceStart) {
-      const match = stage.matches.find(
-        (entry) => !entry.winner && entry.teams.includes(team.id),
-      );
-      const otherId = match?.teams.find((id) => id && id !== team.id);
-      const other = otherId ? room.teams.get(otherId) : undefined;
-      if (other && other.play.firstJinxAt === null && other.status !== "out") {
-        other.status = "out";
-        other.play.active = false;
-        other.play.pending.clear();
-        stopBots(room, other);
-      }
+      const tied = currentStage(room).matches.filter((entry) => !entry.winner);
+      const match = tied.find((entry) => entry.teams.includes(team.id));
+      for (const id of match?.teams ?? []) stopTeam(room, room.teams.get(id!)!);
+      if (tied.every((entry) => jinxedIn(room, entry)))
+        room.phaseEndsAt = Math.min(
+          room.phaseEndsAt ?? Infinity,
+          at + JINX_SHOW_MS,
+        );
     }
   }
 
@@ -915,6 +966,19 @@ function startStage(room: Room, now: number) {
   }
 }
 
+/* Has anybody in this match Jinxed yet? */
+const jinxedIn = (room: Room, match: Match) =>
+  match.teams.some(
+    (id) => id !== null && room.teams.get(id)!.play.firstJinxAt !== null,
+  );
+
+/* No more words from this team. */
+function stopTeam(room: Room, team: Team) {
+  team.play.active = false;
+  team.play.pending.clear();
+  stopBots(room, team);
+}
+
 function settleMatch(
   room: Room,
   match: Match,
@@ -926,14 +990,22 @@ function settleMatch(
   for (const id of match.teams) {
     if (!id) continue;
     const team = room.teams.get(id)!;
-    team.play.active = false;
-    team.play.pending.clear();
-    stopBots(room, team);
+    stopTeam(room, team);
     team.status = id === winnerId ? "through" : "out";
   }
 }
 
-/* The time is up: decide every match in the stage. */
+/*
+ * The time is up: decide every match in the stage. Nobody is ever knocked out
+ * in the middle of a round. Both teams play until the end, and then:
+ *
+ *   1. the team with more Jinxes passes
+ *   2. the same number: fewer tries, and then the earlier first Jinx
+ *   3. no Jinxes at all: the match goes to overtime
+ *
+ * (The full list is in tally.ts.)
+ * Then everyone sees the results being added up (the "tally" phase).
+ */
 function endStage(room: Room, now: number) {
   const stage = currentStage(room);
 
@@ -942,7 +1014,6 @@ function endStage(room: Room, now: number) {
     return;
   }
 
-  const tied: Match[] = [];
   for (const match of stage.matches) {
     if (match.winner) continue;
     const [a, b] = match.teams;
@@ -950,30 +1021,33 @@ function endStage(room: Room, now: number) {
       settleMatch(room, match, a, "bye");
       continue;
     }
-    const playA = room.teams.get(a)!.play;
-    const playB = room.teams.get(b)!.play;
-    const timeA = playA.firstJinxAt;
-    const timeB = playB.firstJinxAt;
-    if (timeA === null && timeB === null) tied.push(match);
-    else if (timeB === null) settleMatch(room, match, a, "only");
-    else if (timeA === null) settleMatch(room, match, b, "only");
-    else if (timeA !== timeB)
-      settleMatch(room, match, timeA < timeB ? a : b, "faster");
-    else if (playA.jinxes !== playB.jinxes)
-      settleMatch(room, match, playA.jinxes > playB.jinxes ? a : b, "faster");
-    else settleMatch(room, match, Math.random() < 0.5 ? a : b, "coin");
+    const result = decide(room.teams.get(a)!.play, room.teams.get(b)!.play);
+    if (!result) continue; // nobody Jinxed: overtime
+    settleMatch(room, match, result.winner === 0 ? a : b, result.reason);
   }
+  startTally(room, now, stage.matches);
+}
 
-  // Every team that is not in overtime stops playing now.
-  for (const team of room.teams.values()) {
-    const inOvertime = tied.some((match) => match.teams.includes(team.id));
-    if (!inOvertime) {
-      team.play.active = false;
-      team.play.pending.clear();
-      stopBots(room, team);
-    }
-  }
+/* The results screen: both teams side by side while their Jinxes are
+   counted, and then who passed and who was out-jinxed. */
+function startTally(room: Room, now: number, matches: Match[]) {
+  for (const team of room.teams.values()) stopTeam(room, team);
+  room.phase = "tally";
+  room.tallyStartedAt = now;
+  // Everyone waits for the match with the most to count.
+  const lengths = matches.map(({ reason, teams }) => {
+    const played = teams.flatMap((id) =>
+      id ? [room.teams.get(id)!.play] : [],
+    );
+    return tallyPlan(reason, played).total;
+  });
+  room.phaseEndsAt = now + Math.max(...lengths);
+}
 
+function endTally(room: Room, now: number) {
+  const stage = currentStage(room);
+  rewardLosers(room, stage);
+  const tied = stage.matches.filter((match) => !match.winner);
   if (tied.length === 0) {
     finishStage(room, now);
     return;
@@ -987,7 +1061,7 @@ function endStage(room: Room, now: number) {
     for (const id of match.teams) {
       const team = room.teams.get(id!)!;
       team.play.chain++;
-      team.play.pending.clear();
+      team.play.active = true;
       team.status = "playing";
       scheduleBots(room, team, now + 1200);
     }
@@ -995,18 +1069,39 @@ function endStage(room: Room, now: number) {
 }
 
 function endOvertime(room: Room, now: number) {
-  for (const match of currentStage(room).matches) {
-    if (match.winner) continue;
-    // Still nobody: the frogs flip a lily pad.
-    const [a, b] = match.teams;
-    settleMatch(room, match, Math.random() < 0.5 ? a : b!, "coin");
+  const tied = currentStage(room).matches.filter((match) => !match.winner);
+  for (const match of tied) {
+    const jinxer = match.teams.find(
+      (id) => id !== null && room.teams.get(id)!.play.firstJinxAt !== null,
+    );
+    if (jinxer) {
+      settleMatch(room, match, jinxer, "overtime");
+      continue;
+    }
+    // Still nobody: count how warm and hot all their links were, in the
+    // round and in overtime.
+    const [a, b] = match.teams.map((id) => room.teams.get(id!)!);
+    const { winner, reason } = decideByPoints(a.play, b.play);
+    settleMatch(room, match, winner === 0 ? a.id : b.id, reason);
   }
-  finishStage(room, now);
+  startTally(room, now, tied);
 }
 
 /* Placement for a team knocked out in a stage with this many matches:
    final -> 2nd, semifinal -> 3rd, quarterfinal -> 5th.                    */
 const placementFor = (matches: number) => matches + 1;
+
+/* Teams that just lost their match get their place and rewards. */
+function rewardLosers(room: Room, stage: Stage) {
+  for (const match of stage.matches) {
+    if (!match.winner) continue;
+    const loser = match.teams.find((id) => id && id !== match.winner);
+    const team = loser ? room.teams.get(loser)! : null;
+    if (!team || team.rewards) continue;
+    team.placement = placementFor(stage.matches.length);
+    team.rewards = rewardsFor(room, team);
+  }
+}
 
 function finishStage(room: Room, now: number) {
   const stage = currentStage(room);
@@ -1023,15 +1118,6 @@ function finishStage(room: Room, now: number) {
     room.phaseEndsAt = null;
     botsSayGoodbye(room, now);
     return;
-  }
-
-  for (const match of stage.matches) {
-    const loser = match.teams.find((id) => id && id !== match.winner);
-    if (loser) {
-      const team = room.teams.get(loser)!;
-      team.placement = placementFor(stage.matches.length);
-      team.rewards = rewardsFor(room, team);
-    }
   }
 
   if (stage.matches.length === 1) {
@@ -1084,17 +1170,10 @@ function rewardsFor(room: Room, team: Team): Rewards {
   const jinxes = Math.min(team.totalJinxes, 12);
   const place = team.placement ?? 5;
   if (room.kind === "ranked") {
-    const placeFlies =
-      ({ 1: 150, 2: 80, 3: 40 } as Record<number, number>)[place] ?? 0;
-    const placeXp =
-      ({ 1: 120, 2: 70, 3: 35 } as Record<number, number>)[place] ?? 0;
-    const rankPoints =
-      ({ 1: 40, 2: 25, 3: 10 } as Record<number, number>)[place] ?? -10;
-    return {
-      flies: 20 + 12 * jinxes + team.speedBonus + placeFlies,
-      xp: 50 + 10 * jinxes + placeXp,
-      rankPoints,
-    };
+    // Only your place counts. These are the Rank 1 amounts: each
+    // player's device works out their own from their rank (see
+    // rankPlaceRewards in catalog.ts).
+    return rankPlaceRewards(place, 0);
   }
   if (room.settings.mode === "duo") {
     return { flies: 4 * jinxes, xp: 20 + 5 * jinxes, rankPoints: 0 };
@@ -1157,6 +1236,7 @@ function advance(room: Room, now: number) {
         if (room.phase === "intro") startStage(room, at);
         else if (room.phase === "play") endStage(room, at);
         else if (room.phase === "overtime") endOvertime(room, at);
+        else if (room.phase === "tally") endTally(room, at);
         else if (room.phase === "break") {
           room.stageIndex++;
           startStage(room, at);
@@ -1233,7 +1313,8 @@ function viewFor(room: Room, you: Player | undefined, now: number): RoomView {
     look: player.look,
     frame: player.frame,
     card: player.card,
-    bot: player.bot && !player.away,
+    // In ranked nobody may tell who is a computer frog.
+    bot: player.bot && !player.away && room.kind !== "ranked",
     away: player.away,
     // A reaction scheduled for later (bots "typing") stays hidden until then.
     emote: player.emote && player.emote.at <= now ? player.emote : null,
@@ -1265,6 +1346,7 @@ function viewFor(room: Room, you: Player | undefined, now: number): RoomView {
     phase: room.phase,
     phaseEndsAt: room.phaseEndsAt,
     stageStartedAt: room.stageStartedAt,
+    tallyStartedAt: room.tallyStartedAt ?? null,
     serverNow: now,
     settings: room.settings,
     leaderId: room.leaderId,
@@ -1280,7 +1362,6 @@ function viewFor(room: Room, you: Player | undefined, now: number): RoomView {
     gameId: room.gameId,
     chat: room.chat.filter((line) => line.at <= now),
     practice: room.practice,
-    vsBots: room.vsBots,
     canSkip: !!you && canSkip(room, you),
     leaveCost: you ? leaveCostFor(room, you) : "free",
     teammateLeft: !!you && teammateLeft(room, you),
@@ -1325,14 +1406,17 @@ function whoIs(room: Room, token: string, now: number) {
 
 /* ---- Skipping ahead (games where you are the only real player) ----------------------
  *
- * Once your own match is decided (somebody in it has Jinxed, you have a bye,
- * or you are out), there is nothing left for you to do but wait for the
- * computer teams. SKIP jumps to the end of the round. The computer teams'
+ * A match is decided only when the round ends, so you cannot skip your own.
+ * But when you have no opponent (a bye), you are out, or somebody already
+ * Jinxed in your overtime, there is nothing left for you to do but wait for
+ * the computer teams. SKIP jumps to the end of the round. The computer teams'
  * answers were already scheduled, so the round is "fast-forwarded":
  * everything that would have happened before time ran out still happens,
  * just right now. Nobody's result changes.
  */
 function canSkip(room: Room, you: Player) {
+  // Never in ranked: it would show that everyone else is a computer frog.
+  if (room.kind === "ranked") return false;
   const humans = [...room.players.values()].filter((player) => !player.bot);
   if (humans.length !== 1 || humans[0].id !== you.id) return false;
   if (room.phase !== "play" && room.phase !== "overtime") return false;
@@ -1344,10 +1428,7 @@ function canSkip(room: Room, you: Player) {
   if (!team || team.status === "out" || team.status === "waiting") return true;
   const match = stage.matches.find((entry) => entry.teams.includes(team.id));
   if (!match || match.winner || !match.teams[1]) return true;
-  if (room.phase === "overtime") return false; // your sudden death is still on
-  return match.teams.some(
-    (id) => id !== null && room.teams.get(id)!.play.firstJinxAt !== null,
-  );
+  return room.phase === "overtime" && jinxedIn(room, match);
 }
 
 function skipAhead(room: Room, now: number) {
@@ -1360,6 +1441,46 @@ function skipAhead(room: Room, now: number) {
     if (player.nextActAt !== null) player.nextActAt -= shift;
   }
   advance(room, now);
+}
+
+/*
+ * TESTING ONLY (remove before launch, with the button in Arena.tsx).
+ * Your team wins its match right now: the other team stops playing, yours
+ * gets one Jinx more than theirs, and the round ends as usual (results,
+ * then the next stage).
+ */
+function devWin(room: Room, you: Player, now: number) {
+  if (room.phase !== "play" && room.phase !== "overtime") return;
+  const team = [...room.teams.values()].find((entry) =>
+    entry.members.includes(you.id),
+  );
+  if (!team || !team.play.active) return;
+  const match = currentStage(room).matches.find((entry) =>
+    entry.teams.includes(team.id),
+  );
+  const otherId = match?.teams.find((id) => id && id !== team.id);
+  const other = otherId ? room.teams.get(otherId) : undefined;
+  if (other) {
+    stopTeam(room, other);
+    if (room.phase === "overtime") {
+      other.play.jinxes = 0;
+      other.play.firstJinxAt = null;
+    }
+  }
+  const play = team.play;
+  const sinceStart = Math.max(0, now - (room.stageStartedAt ?? now));
+  const words = Object.fromEntries(team.members.map((id) => [id, "jinx"]));
+  while (play.jinxes <= (other?.play.jinxes ?? 0)) {
+    play.attempts.push({ words, at: sinceStart, jinx: true, chain: play.chain, close: null });
+    play.jinxes++;
+    team.totalJinxes++;
+    play.firstJinxAt ??= sinceStart;
+    team.fastestJinx = Math.min(team.fastestJinx ?? Infinity, sinceStart);
+    play.chain++;
+  }
+  stopTeam(room, team);
+  // End the round now, playing out what the other matches had left.
+  skipAhead(room, now);
 }
 
 /* ---- Leaving matches against real people ----------------------------------------- */
@@ -1404,8 +1525,7 @@ function teammateLeft(room: Room, player: Player) {
    games against real people, while your team is still in it, and not if
    your teammate already left you on your own. */
 function leavingCounts(room: Room, player: Player) {
-  if (room.kind !== "ranked" || room.vsBots || !player.token || player.away)
-    return false;
+  if (room.kind !== "ranked" || !player.token || player.away) return false;
   return stillPlaying(room, player) && !teammateLeft(room, player);
 }
 
@@ -1413,7 +1533,6 @@ function leavingCounts(room: Room, player: Player) {
 function leaveCostFor(room: Room, player: Player): LeaveCost {
   if (!stillPlaying(room, player)) return "free";
   if (room.kind !== "ranked") return "game";
-  if (room.vsBots) return "points";
   return leavingCounts(room, player) ? "strike" : "free";
 }
 
@@ -1442,11 +1561,13 @@ export type Action =
   | { type: "emote"; code: string; emote: Emote }
   | { type: "chat"; code: string; text: string }
   | { type: "practice"; profile: Profile }
-  | { type: "queue"; profile: Profile; mode?: RankedMode }
+  | { type: "queue"; profile: Profile; mode?: string } // mode: from older pages, ignored
   | { type: "unqueue" }
   | { type: "standing" }
+  | { type: "devClearBan" } // testing only
   | { type: "pond" }
-  | { type: "skip"; code: string };
+  | { type: "skip"; code: string }
+  | { type: "devWin"; code: string };
 
 /*
  * The single entry point. Every request from a browser comes through here
@@ -1464,12 +1585,7 @@ export function handle(token: string, action: Action, now = Date.now()) {
 
     case "queue":
       return {
-        queue: joinQueue(
-          token,
-          action.profile,
-          action.mode === "players" ? "players" : "bots",
-          now,
-        ),
+        queue: joinQueue(token, action.profile, now),
       };
 
     case "unqueue":
@@ -1477,6 +1593,12 @@ export function handle(token: string, action: Action, now = Date.now()) {
       return {};
 
     case "standing":
+      return { standing: standingOf(token, now) };
+
+    // TESTING ONLY (remove before launch): clears your strikes and timeout.
+    // Only works on your own computer.
+    case "devClearBan":
+      if (process.env.NODE_ENV === "development") penalties.delete(token);
       return { standing: standingOf(token, now) };
 
     case "pond":
@@ -1605,9 +1727,17 @@ export function handle(token: string, action: Action, now = Date.now()) {
       // evade moderation. Correction runs here rather than loading the bot's
       // entire vocabulary onto every game screen.
       if (isRude(action.word)) throw new GameError("game.errRude");
-      const word = action.autocorrect
-        ? (autocorrect(action.word, you.language) ?? action.word)
-        : action.word;
+      // The same goes for telling a teammate the word ("say moon").
+      if (isCheating(action.word)) throw new GameError("game.errCheat");
+      let word = action.word;
+      if (action.autocorrect) {
+        // Stray symbols first ("grease]"), then typos. If nothing is left,
+        // keep what was typed, so the player is told "Letters only".
+        // (The numbers in a name like "R2-D2" are not stray.)
+        if (!isNumberName(word)) word = dropSymbols(word) || word;
+        if (isRude(word)) throw new GameError("game.errRude");
+        word = autocorrect(word, you.language) ?? word;
+      }
       const problem = checkWord(word, used);
       if (problem) throw new GameError(problem);
       lockWord(room, team, you.id, word, now);
@@ -1637,6 +1767,13 @@ export function handle(token: string, action: Action, now = Date.now()) {
     case "skip": {
       if (!you || !canSkip(room, you)) break;
       skipAhead(room, now);
+      break;
+    }
+
+    // TESTING ONLY (remove before launch): only works on your own computer.
+    case "devWin": {
+      if (process.env.NODE_ENV !== "development" || !you) break;
+      devWin(room, you, now);
       break;
     }
 
@@ -1750,27 +1887,19 @@ function pondView(now: number): PondView {
 
 /* ---- Ranked matchmaking ------------------------------------------------------------
  *
- * Two ways to play ranked:
- *
- *   bots     starts at once. You and a computer teammate against seven teams
- *            of computer frogs, as tough as your rank (see opponentsFor).
- *   players  real people only. Teammates are random. A tournament starts as
- *            soon as 16 real players are searching at the same time.
+ * There is one way to play ranked: FIND MATCH. A tournament starts as soon as
+ * 16 real players are searching at once. If that takes longer than
+ * RANKED_FILL_MS, computer frogs take the empty seats. They look and play
+ * like everyone else: nothing on the screen says who is a computer frog.
  */
-function joinQueue(
-  token: string,
-  profile: Profile,
-  mode: RankedMode,
-  now: number,
-): QueueView {
+function joinQueue(token: string, profile: Profile, now: number): QueueView {
   const seatsNeeded = RANKED_TEAMS * 2;
 
-  // Banned from playing with people: say so, and do not queue.
+  // Timed out for leaving too many matches: say so, and do not queue.
   const standing = standingOf(token, now);
-  if (mode === "players" && standing.bannedUntil) {
+  if (standing.bannedUntil) {
     store.queue = store.queue.filter((item) => item.token !== token);
     return {
-      mode,
       found: 0,
       needed: seatsNeeded,
       roomCode: null,
@@ -1788,8 +1917,7 @@ function joinQueue(
   );
 
   let entry = store.queue.find((item) => item.token === token);
-  // A finished (or abandoned) match does not count: queue up again. So does
-  // switching between bots and players.
+  // A finished (or abandoned) match does not count: queue up again.
   const oldRoom = entry?.roomCode ? store.rooms.get(entry.roomCode) : undefined;
   const oldSelf =
     oldRoom &&
@@ -1797,42 +1925,25 @@ function joinQueue(
   const stale =
     !!entry?.roomCode &&
     (!oldRoom || oldRoom.phase === "done" || !oldSelf || oldSelf.away);
-  if (!entry || stale || entry.mode !== mode) {
+  if (!entry || stale) {
     store.queue = store.queue.filter((item) => item.token !== token);
-    entry = {
-      token,
-      profile,
-      mode,
-      joinedAt: now,
-      lastSeen: now,
-      roomCode: null,
-    };
+    entry = { token, profile, joinedAt: now, lastSeen: now, roomCode: null };
     store.queue.push(entry);
   }
   entry.lastSeen = now;
 
   if (!entry.roomCode) {
-    if (mode === "bots") {
-      startRankedRoom([entry], now, true);
-    } else {
-      const waiting = store.queue.filter(
-        (item) => !item.roomCode && item.mode === "players",
-      );
-      if (waiting.length >= seatsNeeded)
-        startRankedRoom(waiting.slice(0, seatsNeeded), now, false);
-    }
+    const waiting = store.queue.filter((item) => !item.roomCode);
+    const longest = Math.max(...waiting.map((item) => now - item.joinedAt));
+    const fillMs =
+      (globalThis as { __jinxFillMs?: number }).__jinxFillMs ?? RANKED_FILL_MS;
+    if (waiting.length >= seatsNeeded || longest >= fillMs)
+      startRankedRoom(waiting.slice(0, seatsNeeded), now);
   }
 
-  const searching = store.queue.filter(
-    (item) => !item.roomCode && item.mode === mode,
-  ).length;
+  const searching = store.queue.filter((item) => !item.roomCode).length;
   return {
-    mode,
-    found: entry.roomCode
-      ? seatsNeeded
-      : mode === "players"
-        ? searching
-        : seatsNeeded,
+    found: entry.roomCode ? seatsNeeded : searching,
     needed: seatsNeeded,
     roomCode: entry.roomCode,
     searching,
@@ -1841,7 +1952,7 @@ function joinQueue(
   };
 }
 
-function startRankedRoom(entries: QueueEntry[], now: number, vsBots: boolean) {
+function startRankedRoom(entries: QueueEntry[], now: number) {
   const room = newRoom(
     "ranked",
     {
@@ -1853,7 +1964,6 @@ function startRankedRoom(entries: QueueEntry[], now: number, vsBots: boolean) {
     entries[0].profile.language === "es" ? "es" : "en",
     now,
   );
-  room.vsBots = vsBots;
   // Opponent bots are as tough as the players' average rank.
   const points =
     entries.reduce(

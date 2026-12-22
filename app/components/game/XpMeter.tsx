@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import type { CSSProperties } from "react";
 import { fliesForReaching, levelFor } from "../../lib/catalog";
 import { playSound } from "../../lib/sound";
-import { FlyIcon } from "../Icons";
+import { FlyIcon, HatStarIcon } from "../Icons";
 import T from "../T";
 
 /*
@@ -105,6 +105,7 @@ export default function XpMeter({ startXp, gainedXp }: Props) {
         key={level}
         className={`xp-badge ${levelsGained > 0 ? "is-up" : ""}`}
       >
+        <HatStarIcon className="xp-badge-star" />
         <span className="xp-badge-label">
           <T k="result.levelShort" />
         </span>

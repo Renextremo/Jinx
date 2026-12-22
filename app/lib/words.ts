@@ -1,3 +1,4 @@
+import { tellsTheWord } from "./cheating";
 import {
   isOffensive,
   learnWordShapes,
@@ -5,6 +6,13 @@ import {
   maskOffensive,
 } from "./profanity";
 import { ALIASES, COMPOUNDS, EVERYDAY, POP } from "./word-data";
+import {
+  POP_ALIASES,
+  POP_KINDS,
+  POP_NUMBERS,
+  POP_TOPICS,
+  POP_WORDS,
+} from "./word-data-pop";
 import { KINDS, WORLD } from "./word-data-world";
 
 /*
@@ -151,6 +159,9 @@ const membersOf = new Map<string, string[]>(); // topic id -> concept ids in it
 const kindOf = new Map<string, Kind>(); // topic id -> which list it came from
 const kinds = new Map<string, Set<string>>(); // a kind of thing ("bird") -> its members
 
+const popKinds: Set<string>[] = []; // the lines of POP_KINDS
+const popNames = new Set<string>(); // ids that came from word-data-pop.ts
+
 function remember(form: string, id: string, language: Lang) {
   const table = spellings[language];
   const key = wordKey(form);
@@ -159,8 +170,32 @@ function remember(form: string, id: string, language: Lang) {
   if (exact && !table.byForm.has(exact)) table.byForm.set(exact, id);
 }
 
+let sharing = false; // are the pop culture lists being read?
+/* "sasuke" -> "sasuke uchiha", so both are one person in every list. */
+const nicknames = new Map(
+  POP_ALIASES.trim()
+    .split("\n")
+    .flatMap((line) => {
+      const [head, rest = ""] = line.split(":");
+      return rest
+        .split(",")
+        .map((alias) => [wordKey(alias), head.trim()] as const);
+    }),
+);
 function addConcept(pair: string) {
   const [en, es = en] = pair.split("|").map((part) => part.trim());
+  // The pop culture lists share their words with the others: "doctor" there
+  // is the same doctor as everywhere else.
+  const fullName = sharing && nicknames.get(wordKey(en));
+  if (fullName && fullName !== en) return addConcept(fullName);
+  if (sharing && !concepts.has(en)) {
+    const { byForm, byKey } = spellings.en;
+    const known = byForm.get(exactForm(en)) ?? byKey.get(wordKey(en));
+    if (known) {
+      remember(es, known, "es");
+      return known;
+    }
+  }
   const id = wordKey(en) ? en : es;
   if (!concepts.has(id)) concepts.set(id, { id, en, es });
   remember(en, id, "en");
@@ -168,15 +203,8 @@ function addConcept(pair: string) {
   return id;
 }
 
-for (const [kind, block] of [
-  ["everyday", EVERYDAY],
-  ["pop", POP],
-  ["compound", COMPOUNDS],
-  // General knowledge (word-data-world.ts). Loaded last, so it adds to the
-  // topics above without changing which words they list first.
-  ["world", WORLD],
-  ["world", KINDS],
-] as const) {
+function learn(kind: Kind, block: string) {
+  const before = new Set(concepts.keys());
   for (const line of block.trim().split("\n")) {
     const [head, list = ""] = line.split(":");
     const topic = addConcept(head);
@@ -188,15 +216,30 @@ for (const [kind, block] of [
       ...new Set([topic, ...(membersOf.get(topic) ?? []), ...members]),
     ];
     membersOf.set(topic, all);
+    if (block === POP_KINDS) popKinds.push(new Set(members));
     if (!kindOf.has(topic)) kindOf.set(topic, kind);
     // KINDS lines also say what each word IS (an owl is a bird).
-    if (block === KINDS) kinds.set(topic, new Set(members));
+    if (block === KINDS || block === POP_KINDS)
+      kinds.set(topic, new Set([...(kinds.get(topic) ?? []), ...members]));
     for (const id of all) {
       if (!topicsOf.has(id)) topicsOf.set(id, new Set());
       topicsOf.get(id)!.add(topic);
     }
   }
+  if (block === POP_TOPICS || block === POP_KINDS)
+    for (const id of concepts.keys()) if (!before.has(id)) popNames.add(id);
 }
+
+for (const [kind, block] of [
+  ["everyday", EVERYDAY],
+  ["pop", POP],
+  ["compound", COMPOUNDS],
+  // General knowledge (word-data-world.ts). Loaded last, so it adds to the
+  // topics above without changing which words they list first.
+  ["world", WORLD],
+  ["world", KINDS],
+] as const)
+  learn(kind, block);
 
 // Other ways of saying a word. Only used where they do not clash. If the
 // main word is not known yet, it becomes a word of its own.
@@ -212,6 +255,39 @@ for (const line of ALIASES.trim().split("\n")) {
   for (const alias of spanish.split(",")) remember(alias, id, "es");
 }
 
+// Shows, games, singers, characters... (word-data-pop.ts). Loaded after the
+// aliases, so "mother" in those lists is the "mom" the game already knows.
+sharing = true;
+for (const pair of POP_WORDS.split(",")) addConcept(pair);
+learn("pop", POP_TOPICS);
+learn("pop", POP_KINDS);
+for (const line of POP_ALIASES.trim().split("\n")) {
+  const [head, rest = ""] = line.split(":");
+  const id = addConcept(head);
+  for (const alias of rest.split(",")) {
+    remember(alias, id, "en");
+    remember(alias, id, "es");
+  }
+}
+
+/* Names with numbers in them ("R2-D2", "50 Cent", "007"). Everything else in
+   the brain is letters only, so these are looked up apart. */
+const numberKey = (word: string) =>
+  /\d/.test(word)
+    ? word
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[^a-z0-9]/g, "")
+    : "";
+const numberNames = new Map<string, string>(); // "r2d2" -> concept id
+for (const line of POP_NUMBERS.trim().split("\n")) {
+  const [typed, name] = line.split("=");
+  numberNames.set(numberKey(typed), addConcept(name));
+}
+
+/* Is this a known name with numbers in it? Those may keep their numbers. */
+export const isNumberName = (word: string) => numberNames.has(numberKey(word));
+
 const ALL_IDS = [...concepts.keys()];
 const OPENERS = [...membersOf.keys()].filter(
   (id) => kindOf.get(id) === "everyday",
@@ -222,14 +298,19 @@ const SPELLINGS: { key: string; en: string; es: string }[] = [];
 for (const table of [spellings.en, spellings.es]) {
   for (const [key, id] of table.byKey) {
     const concept = concepts.get(id)!;
+    // Short names are too easy to hit by accident: "stem" is not "Steam".
+    if (popNames.has(id) && key.length < 7) continue;
     SPELLINGS.push({ key, en: concept.en, es: concept.es });
   }
 }
 
 /* Teach the "is this a real word?" check what real words look like, using
-   every word the brain knows in both languages. */
+   the words the brain knows in both languages. (Not the pop culture names:
+   "nfl" and "dvsn" would make it believe that keyboard mashing is fine.) */
 learnWordShapes(
-  [...concepts.values()].flatMap((concept) => [concept.en, concept.es]),
+  [...concepts.values()]
+    .filter((concept) => !popNames.has(concept.id))
+    .flatMap((concept) => [concept.en, concept.es]),
 );
 
 /* Finds what a typed word means, if the brain knows it exactly. */
@@ -241,6 +322,7 @@ export function conceptOf(
   const exact = exactForm(word);
   const key = wordKey(word);
   const id =
+    numberNames.get(numberKey(word)) ??
     spellings[language].byForm.get(exact) ??
     spellings[language].byKey.get(key) ??
     spellings[other].byForm.get(exact) ??
@@ -249,6 +331,24 @@ export function conceptOf(
 }
 
 /* ---- Autocorrect --------------------------------------------------------------- */
+
+/*
+ * Takes out symbols that were hit by accident, since no word needs them.
+ * Letters, spaces, hyphens and apostrophes stay. Numbers are only dropped at
+ * the ends: one in the middle ("h3llo") probably stands for a letter, so
+ * removing it would leave a different word.
+ *
+ *   dropSymbols("grease]")  -> "grease"
+ *   dropSymbols("gre]ase")  -> "grease"
+ */
+export function dropSymbols(word: string): string {
+  return word
+    .normalize("NFC")
+    .replace(/[\u2018\u2019`\u00b4]/g, "'") // curly apostrophes, as phones type them
+    .replace(/[^\p{L}\p{N}\s'-]/gu, "")
+    .replace(/^[^\p{L}]+|[^\p{L}]+$/gu, "")
+    .replace(/\s+/g, " ");
+}
 
 /*
  * If a word looks like a typo of a word the brain knows, gives back the
@@ -328,17 +428,35 @@ function partsOf(word: string, language: Lang = "en"): string[] {
   return [];
 }
 
+/* Is this guess telling a teammate what to write ("say moon")? Phrases the
+   game knows are always fine. See cheating.ts. */
+export const isCheating = (word: string) =>
+  !conceptOf(word) && tellsTheWord(word, (part) => !!conceptOf(part));
+
 /* ---- Checking a word ----------------------------------------------------- */
 
 /* Rules for a typed word. Returns null if it is fine, or the reason it is
    not, as a key from messages.ts.                                          */
 export function checkWord(word: string, usedWords: string[]) {
   const clean = word.trim();
-  if (clean.length < 2) return "game.errShort" as const;
+  if (
+    clean.length < 2 ||
+    (clean.length === 2 && /\d/.test(clean) && !isNumberName(clean))
+  )
+    return "game.errShort" as const;
   if (clean.length > 24) return "game.errLong" as const;
   // Rude first, so "5h1t" gets the right message instead of "letters only".
   if (isOffensive(clean)) return "game.errRude" as const;
-  if (!/^[\p{L}][\p{L}' -]*$/u.test(clean)) return "game.errLetters" as const;
+  if (isCheating(clean)) return "game.errCheat" as const;
+  // Letters, plus the dot of "Dr. House", the & of "Tom & Jerry" and the
+  // numbers of names the game knows ("R2-D2").
+  if (
+    !isNumberName(clean) &&
+    !/^\p{L}(?:[\p{L}' -]|(?<=\p{L})\.(?=\s|\p{L}|$)|(?<=\s)&(?=\s))*$/u.test(
+      clean,
+    )
+  )
+    return "game.errLetters" as const;
   // Words the brain knows are always fine; anything else must at least
   // look like a real word, not keyboard mashing ("asdfgh").
   if (!conceptOf(clean) && !looksLikeAWord(clean))
@@ -356,6 +474,9 @@ export function checkWord(word: string, usedWords: string[]) {
 export function sameWord(a: string, b: string) {
   const keyA = wordKey(a);
   const keyB = wordKey(b);
+  // "007" has no letters at all, so names with numbers are compared first.
+  const nameA = isNumberName(a) || isNumberName(b) ? conceptOf(a)?.id : null;
+  if (nameA && nameA === conceptOf(b)?.id) return true;
   if (!keyA || !keyB) return false;
   if (keyA === keyB) return true;
 
@@ -400,8 +521,12 @@ function link(a: string, b: string) {
   // Sharing a huge category says little: a lion and an oyster are both
   // "animal", but nobody thinks of one when they hear the other.
   let shared = 0;
+  // A show or a game only links words to its own names: "dog" and "moon" are
+  // not related just because the same cartoon has both.
+  const names = popNames.has(a) || popNames.has(b);
   for (const topic of topicsA)
-    if (topicsB.has(topic)) shared += topicWeight(topic);
+    if (topicsB.has(topic) && (names || !popNames.has(topic)))
+      shared += topicWeight(topic);
   score += Math.min(shared, 2);
   if (membersOf.has(a) && topicsB.has(a)) score += 1.5; // b belongs to topic a
   if (membersOf.has(b) && topicsA.has(b)) score += 1.5; // a belongs to topic b
@@ -832,7 +957,15 @@ export function closeness(a: string, b: string): 0 | 1 | 2 | null {
       bestBridges = Math.max(bestBridges, bridges);
     }
   }
-  return bestBridges >= 3 ? 1 : 0;
+  if (bestBridges >= 3) return 1;
+  // Two singers, two superheroes, two brands... are at least warm.
+  return ideasA.some((ca) =>
+    ideasB.some((cb) =>
+      popKinds.some((members) => members.has(ca) && members.has(cb)),
+    ),
+  )
+    ? 1
+    : 0;
 }
 
 /* ---- Keeping it friendly ----------------------------------------------------

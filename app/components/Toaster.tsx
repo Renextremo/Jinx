@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { playSound } from "../lib/sound";
 import { onToast } from "../lib/toast";
 import type { Toast } from "../lib/toast";
-import { FlyIcon, HatStarIcon, TrophyIcon } from "./Icons";
+import { FlyIcon, HatStarIcon, MissionScroll, TrophyIcon } from "./Icons";
 import T from "./T";
 
 /*
@@ -26,12 +26,22 @@ function GiftIcon({ className }: { className?: string }) {
       <g stroke="#12051f" strokeWidth="1.8" strokeLinejoin="round">
         <rect x="3" y="9" width="18" height="12" rx="2" fill="#8b3fd9" />
         <rect x="2" y="6.5" width="20" height="4" rx="1.5" fill="#a35cf0" />
-        <path d="M12 6.5V21" stroke="#ffe14d" strokeWidth="3" />
+        {/* The ribbon and bow: an ink line under the yellow, so they stand
+            out on the yellow button. */}
+        <path d="M12 6.5V21" strokeWidth="5.2" strokeLinecap="butt" />
+        <path
+          d="M12 6.5C9 2 5.5 3.5 7 6.5M12 6.5c3-4.5 6.5-3 5 0"
+          fill="none"
+          strokeWidth="4"
+          strokeLinecap="round"
+        />
+        <path d="M12 7.4V20.1" stroke="#ffe14d" strokeWidth="2.6" />
         <path
           d="M12 6.5C9 2 5.5 3.5 7 6.5M12 6.5c3-4.5 6.5-3 5 0"
           fill="none"
           stroke="#ffe14d"
-          strokeWidth="2"
+          strokeWidth="1.8"
+          strokeLinecap="round"
         />
       </g>
     </svg>
@@ -79,6 +89,8 @@ export default function Toaster() {
           <span className="toast-icon">
             {item.icon === "gift" ? (
               <GiftIcon className="size-9" />
+            ) : item.icon === "mission" ? (
+              <MissionScroll className="size-8" />
             ) : item.icon === "trophy" ? (
               <TrophyIcon className="size-8" />
             ) : item.icon === "fly" ? (

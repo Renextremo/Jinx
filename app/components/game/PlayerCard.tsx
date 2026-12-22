@@ -1,22 +1,25 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import type { CSSProperties } from "react";
 import { ACHIEVEMENTS } from "../../lib/achievements";
-import { BANNERS, rankFor } from "../../lib/catalog";
+import { rankFor } from "../../lib/catalog";
 import type { PlayerView } from "../../lib/game/types";
 import type { MessageKey } from "../../lib/messages";
 import { player, usePlayer } from "../../lib/player";
 import { playSound } from "../../lib/sound";
-import { CheckIcon, FriendsIcon, HatStarIcon, TrophyIcon } from "../Icons";
+import { CheckIcon, FriendsIcon, HatStarIcon } from "../Icons";
 import ProfilePicture from "../ProfilePicture";
+import RankBadge from "../RankBadge";
 import T from "../T";
 import { clockText } from "./shared";
 
 /*
  * PlayerCard
  * ----------
- * Another player's profile, opened by tapping their picture in a game.
- * Shows their banner, framed picture, level and rank, their numbers
+ * Another player's profile, opened by tapping their picture in a game, or
+ * a friend's saved profile on the Friends page.
+ * Shows their framed picture, level and rank, their numbers
  * (matches, wins, Jinxes...) and their achievements, with buttons to add
  * them as a friend or block them.
  *
@@ -28,7 +31,7 @@ export default function PlayerCard({
   isYou,
   onClose,
 }: {
-  player: PlayerView;
+  player: Pick<PlayerView, "name" | "look" | "card" | "bot">;
   isYou: boolean;
   onClose: () => void;
 }) {
@@ -47,8 +50,6 @@ export default function PlayerCard({
   }, [onClose]);
 
   const card = them.card!;
-  const banner =
-    BANNERS.find((entry) => entry.id === card.banner) ?? BANNERS[0];
   const { rank } = rankFor(card.rankPoints);
   const code = card.friendCode;
   const isFriend = save.friends.some((friend) => friend.code === code);
@@ -82,10 +83,6 @@ export default function PlayerCard({
         aria-labelledby="card-name"
         onClick={(event) => event.stopPropagation()}
       >
-        <div
-          className="player-card-banner"
-          style={{ background: banner.background }}
-        />
         <button
           ref={close}
           type="button"
@@ -106,15 +103,19 @@ export default function PlayerCard({
         <h2 id="card-name" className="panel-title !mb-0">
           {them.name}
         </h2>
+        {/* Their rank: the badge and its name, in the rank's color. */}
+        <div
+          className="card-rank"
+          style={{ "--rank": rank.color } as CSSProperties}
+        >
+          <RankBadge rank={rank} />
+          <span className="card-rank-name">
+            <T text={rank.name} />
+          </span>
+        </div>
         <div className="flex flex-wrap items-center justify-center gap-2">
           <span className="tag tag-yellow">
             <HatStarIcon /> <T k="common.level" values={{ n: card.level }} />
-          </span>
-          <span
-            className="tag"
-            style={{ background: rank.color, color: "#12051f" }}
-          >
-            <TrophyIcon /> <T text={rank.name} />
           </span>
           {them.bot && (
             <span className="tag">
@@ -170,7 +171,10 @@ export default function PlayerCard({
                 className="btn btn-yellow"
                 disabled={!code}
                 onClick={() => {
-                  player.addFriend(code, them.name);
+                  player.addFriend(code, them.name, {
+                    look: them.look,
+                    card: them.card,
+                  });
                   playSound("pop");
                 }}
               >

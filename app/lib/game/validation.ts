@@ -10,12 +10,11 @@ export function validAction(value: unknown): value is Action {
   if (!object(value) || typeof value.type !== "string") return false;
   if (["create", "practice", "queue", "join"].includes(value.type)) {
     if (!object(value.profile) || typeof value.profile.name !== "string") return false;
-    if (value.type === "queue" && value.mode !== undefined && !["bots", "players"].includes(String(value.mode))) return false;
   }
-  if (["create", "practice", "queue", "unqueue", "standing", "pond"].includes(value.type)) return true;
+  if (["create", "practice", "queue", "unqueue", "standing", "pond", "devClearBan"].includes(value.type)) return true;
   if (typeof value.code !== "string" || !/^[A-Z]{5}$/i.test(value.code)) return false;
   switch (value.type) {
-    case "join": case "view": case "start": case "leave": case "again": case "skip": return true;
+    case "join": case "view": case "start": case "leave": case "again": case "skip": case "devWin": return true;
     case "submit": return typeof value.word === "string" && value.word.length <= 128 &&
       (value.autocorrect === undefined || typeof value.autocorrect === "boolean");
     case "chat": return typeof value.text === "string" && value.text.length <= 1000;

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { callGame } from "../../lib/game/client";
 import type { LeaveCost } from "../../lib/game/types";
 import type { MessageKey } from "../../lib/messages";
 import { DoorIcon } from "../Icons";
@@ -16,7 +17,10 @@ import T, { ChunkyT } from "../T";
  *   game     casual or practice: you just lose this game
  *   points   ranked vs bots: you lose some rank points (none for Tadpoles)
  *   strike   ranked vs people: rank points AND a strike. Strikes add up to
- *            a timeout from playing with people.
+ *            a timeout from playing with people. The box asks the server
+ *            how many strikes you already have and shows it ("you have 1
+ *            of 3 strikes"), and warns about the timeout when one more
+ *            strike would cause it.
  *
  * If your teammate already walked out on you, you can leave for free, and
  * the box says so.
@@ -44,6 +48,21 @@ export default function LeaveDialog({
   onLeave: () => void;
 }) {
   const stay = useRef<HTMLButtonElement>(null);
+
+  // How many strikes you already have (only asked when leaving would add one).
+  const [strikes, setStrikes] = useState(0);
+  useEffect(() => {
+    if (cost !== "strike") return;
+    let live = true;
+    callGame({ type: "standing" })
+      .then((answer) => {
+        if (live && answer.standing) setStrikes(answer.standing.strikes);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [cost]);
 
   // Focus STAY, and let Escape close the box.
   useEffect(() => {
@@ -83,9 +102,15 @@ export default function LeaveDialog({
         <p id="leave-text" className="dialog-text">
           <T k={message} />
         </p>
-        {cost === "strike" && (
-          <p className="notice is-red !text-sm">
-            <T k="leave.strikeMore" />
+        {cost === "strike" && strikes > 0 && (
+          <p className="notice is-red !text-sm" role="status">
+            <T k="ranked.strikeWarn" values={{ n: strikes }} />
+            {strikes >= 2 && (
+              <>
+                {" "}
+                <T k="leave.strikeMore" />
+              </>
+            )}
           </p>
         )}
         <div className="dialog-buttons">

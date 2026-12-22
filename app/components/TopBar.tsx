@@ -18,13 +18,14 @@ import {
 } from "./Icons";
 import DailyGift from "./DailyGift";
 import Logo from "./Logo";
+import Missions from "./Missions";
 import T from "./T";
 
 /*
  * TopBar
  * ------
  * The strip of buttons at the top of every page: Home and Back (when you
- * are not already home), your Flies, and the four menus. On the Casual and
+ * are not already home), Missions, your Flies, and the four menus. On the Casual and
  * Ranked screens and in rooms, a small JINX! logo sits in the middle.
  *
  * It is placed in app/layout.tsx, which is why it shows on every page.
@@ -32,8 +33,8 @@ import T from "./T";
 
 const MENUS: { href: string; label: MessageKey; Icon: typeof ProfileIcon }[] = [
   { href: "/profile", label: "nav.profile", Icon: ProfileIcon },
-  { href: "/friends", label: "nav.friends", Icon: FriendsIcon },
   { href: "/shop", label: "nav.shop", Icon: ShopIcon },
+  { href: "/friends", label: "nav.friends", Icon: FriendsIcon },
   { href: "/settings", label: "nav.settings", Icon: SettingsIcon },
 ];
 
@@ -44,7 +45,9 @@ export default function TopBar() {
   const player = usePlayer();
   const ready = useReady();
   // In the middle of a match the menus are hidden, and Home asks first.
-  const inMatch = useMatch().cost !== null;
+  const match = useMatch();
+  const inMatch = match.cost !== null;
+  const inRoom = pathname.startsWith("/room/");
 
   // When your Flies go up, the number pops and a "+N" floats away.
   // (This is React's "remember the last value" pattern: the state is
@@ -111,6 +114,7 @@ export default function TopBar() {
               </span>
             </button>
           )}
+
         </div>
       )}
 
@@ -124,11 +128,12 @@ export default function TopBar() {
       <nav className="topbar-nav" aria-label="Menu">
         {/* Only appears when today's gift is waiting (and not mid-match). */}
         {!inMatch && <DailyGift />}
+        {!inRoom && <Missions />}
 
         {/* Flies. Also a shortcut to the shop (but not mid-match). */}
         <Link
           href="/shop"
-          className={`flies-pill mt-1 ${inMatch ? "is-locked" : ""}`}
+          className={`flies-pill ${inMatch ? "is-locked" : ""}`}
           tabIndex={inMatch ? -1 : undefined}
           aria-disabled={inMatch || undefined}
           onClick={(event) => inMatch && event.preventDefault()}

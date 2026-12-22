@@ -111,8 +111,8 @@ export const ACHIEVEMENTS: Achievement[] = [
     id: "spellcaster",
     name: { en: "Spellcaster", es: "Hechicero" },
     description: {
-      en: "Reach Rank 4 in Ranked.",
-      es: "Llega al Rango 4.",
+      en: "Reach Frog in Ranked.",
+      es: "Llega a Rana en Rango.",
     },
     reward: 250,
     need: 1,
@@ -121,7 +121,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   {
     id: "level-10",
     name: { en: "Seasoned", es: "Veterano" },
-    description: { en: "Reach level 10.", es: "Llega al nivel 10." },
+    description: { en: "Reach Mastery 10.", es: "Llega a Maestría 10." },
     reward: 150,
     need: 10,
     have: (save) => levelFor(save.xp).level,

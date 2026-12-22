@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import { usePathname } from "next/navigation";
 
 /*
  * SkyParallax
  * -----------
  * Makes the star layers drift slightly when the mouse moves, so near stars
- * move more than far ones (this effect is called "parallax").
+ * move more than far ones (this effect is called "parallax"). Only on the
+ * title screen: everywhere else the stars stay where they are.
  *
  * It draws nothing itself. It watches the mouse and slides the three star
  * layers directly. (Moving the layers themselves, rather than changing a
@@ -17,7 +19,12 @@ import { useEffect } from "react";
  * because the mouse only exists there.
  */
 export default function SkyParallax() {
+  const onTitleScreen = usePathname() === "/";
+  // Where the stars are now, kept so they do not jump when you come back.
+  const drift = useRef({ x: 0, y: 0 });
+
   useEffect(() => {
+    if (!onTitleScreen) return;
     const sky = document.getElementById("sky");
     if (!sky) return;
     const layers = Array.from(
@@ -34,24 +41,23 @@ export default function SkyParallax() {
     ).matches;
     if (!hasMouse || wantsLessMotion) return;
 
-    let targetX = 0;
-    let targetY = 0;
-    let currentX = 0;
-    let currentY = 0;
+    const now = drift.current;
+    let targetX = now.x;
+    let targetY = now.y;
     let frame = 0;
 
     // Each frame, move 6% of the way toward the mouse. This makes the drift
     // smooth instead of jumpy. Stop looping once we have arrived.
     const step = () => {
-      currentX += (targetX - currentX) * 0.06;
-      currentY += (targetY - currentY) * 0.06;
+      now.x += (targetX - now.x) * 0.06;
+      now.y += (targetY - now.y) * 0.06;
       for (const { element, depth } of layers) {
-        element.style.transform = `translate3d(${(-currentX * depth).toFixed(2)}px, ${(-currentY * depth).toFixed(2)}px, 0)`;
+        element.style.transform = `translate3d(${(-now.x * depth).toFixed(2)}px, ${(-now.y * depth).toFixed(2)}px, 0)`;
       }
 
       const stillMoving =
-        Math.abs(targetX - currentX) > 0.001 ||
-        Math.abs(targetY - currentY) > 0.001;
+        Math.abs(targetX - now.x) > 0.001 ||
+        Math.abs(targetY - now.y) > 0.001;
       frame = stillMoving ? requestAnimationFrame(step) : 0;
     };
 
@@ -69,7 +75,7 @@ export default function SkyParallax() {
       window.removeEventListener("pointermove", onMove);
       if (frame) cancelAnimationFrame(frame);
     };
-  }, []);
+  }, [onTitleScreen]);
 
   return null;
 }

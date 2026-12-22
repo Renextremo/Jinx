@@ -94,8 +94,8 @@ export const MESSAGES = {
   },
   "room.tournament": { en: "2v2 Tournament", es: "Torneo 2v2" },
   "room.tournamentHelp": {
-    en: "Teams of two race each other in a knockout bracket.",
-    es: "Equipos de dos compiten en eliminatorias.",
+    en: "Teams of two in a knockout bracket. The most Jinxes wins each round.",
+    es: "Equipos de dos en eliminatorias. Gana cada ronda quien haga más Jinx.",
   },
   "room.teams": { en: "Teams", es: "Equipos" },
   "room.roundTime": { en: "Time per round", es: "Tiempo por ronda" },
@@ -125,10 +125,6 @@ export const MESSAGES = {
   "lobby.needTeams": {
     en: "You need at least two full teams.",
     es: "Necesitas al menos dos equipos completos.",
-  },
-  "lobby.publicTip": {
-    en: "Tip: make the room public and strangers will fill the empty seats.",
-    es: "Consejo: haz la sala pública y los desconocidos llenarán los asientos.",
   },
 
   // Problems
@@ -193,36 +189,29 @@ export const MESSAGES = {
     en: "Fixed from “{word}”",
     es: "Corregida de “{word}”",
   },
-  "settings.autocorrectPreview": {
-    en: "Would lock in: {word}",
-    es: "Se elegiría: {word}",
-  },
   "game.thinking": { en: "Thinking", es: "Pensando" },
   "game.ready": { en: "Ready!", es: "¡Lista!" },
-  "game.through": { en: "You're through!", es: "¡Pasaron!" },
   "game.throughHelp": {
     en: "Keep Jinxing until time runs out for bonus Flies.",
     es: "Sigan haciendo Jinx hasta que acabe el tiempo para ganar Moscas extra.",
   },
   "game.outJinxed": { en: "OUT-JINXED!", es: "¡LES GANARON!" },
-  "game.outJinxedHelp": {
-    en: "The other team jinxed first",
-    es: "El otro equipo hizo Jinx primero",
-  },
-  "game.spectate": { en: "SPECTATE", es: "MIRAR" },
   "game.resume": { en: "RESUME", es: "SEGUIR" },
   "game.leaveMatch": { en: "Leave match", es: "Salir de la partida" },
-  "game.leaveNow": { en: "LEAVE", es: "SALIR" },
   "game.theyFirst": {
     en: "They Jinxed first!",
     es: "¡Ellos hicieron Jinx primero!",
   },
-  "game.theyFirstHelp": {
-    en: "You can still Jinx for bonus Flies before time runs out.",
-    es: "Aún pueden hacer Jinx para ganar Moscas extra antes de que acabe el tiempo.",
+  "game.youFirst": {
+    en: "You Jinxed first!",
+    es: "¡Hicieron Jinx primero!",
   },
-  "game.bonus": { en: "Bonus chain", es: "Cadena extra" },
-  "game.jinxedAt": { en: "Jinx at {t}", es: "Jinx en {t}" },
+  "game.resultsSoon": {
+    en: "The results are coming up…",
+    es: "Ya vienen los resultados…",
+  },
+  "game.bonus": { en: "Jinxes", es: "Jinx" },
+  "game.jinxedAt": { en: "first at {t}", es: "primero en {t}" },
   "game.noJinxYet": { en: "No Jinx yet", es: "Sin Jinx aún" },
   "game.tries": { en: "{n} tries", es: "{n} intentos" },
   "game.overtimeHelp": {
@@ -248,10 +237,6 @@ export const MESSAGES = {
     en: "Other matches are still playing.",
     es: "Otros partidos siguen jugando.",
   },
-  "game.waitingOvertime": {
-    en: "Some matches went to overtime.",
-    es: "Algunos partidos están en tiempo extra.",
-  },
   "game.bye": {
     en: "No opponent this round. You go straight through!",
     es: "Sin rival en esta ronda. ¡Pasan directo!",
@@ -264,10 +249,112 @@ export const MESSAGES = {
   "result.advance": { en: "You advance!", es: "¡Avanzan!" },
   "result.out": { en: "Knocked out", es: "Eliminados" },
   "result.faster": { en: "Jinxed first", es: "Hicieron Jinx primero" },
+  "result.more": { en: "More Jinxes", es: "Más Jinx" },
   "result.only": { en: "Only team to Jinx", es: "Único equipo en hacer Jinx" },
   "result.overtime": { en: "Won in overtime", es: "Ganaron en tiempo extra" },
-  "result.coin": { en: "Won the lily-pad flip", es: "Ganaron el volado" },
+  "result.fewerTries": { en: "Fewer tries", es: "Menos intentos" },
+  "result.points": {
+    en: "More points from warm and hot links",
+    es: "Más puntos por palabras tibias y calientes",
+  },
+  "result.pointsFirst": {
+    en: "Same points, but got there first",
+    es: "Mismos puntos, pero llegaron primero",
+  },
+  "result.wordsFirst": {
+    en: "No points, but spoke first",
+    es: "Sin puntos, pero hablaron primero",
+  },
+  "result.coin": {
+    en: "Nobody said a word, so luck decided",
+    es: "Nadie dijo una palabra, así que decidió la suerte",
+  },
   "result.bye": { en: "Bye", es: "Pase directo" },
+  "result.noRival": {
+    en: "No opponent this round",
+    es: "Sin rival en esta ronda",
+  },
+
+  // The end of a round: counting the Jinxes (Tally.tsx)
+  "tally.timeUp": { en: "TIME'S UP!", es: "¡TIEMPO!" },
+  "tally.counting": { en: "COUNTING...", es: "CONTANDO..." },
+  "tally.tie": { en: "IT'S A TIE!", es: "¡EMPATE!" },
+  "tally.whoTries": {
+    en: "Who needed fewer tries?",
+    es: "¿Quién necesitó menos intentos?",
+  },
+  "tally.whoFirst": {
+    en: "Same tries too! Who Jinxed first?",
+    es: "¡Mismos intentos! ¿Quién hizo Jinx primero?",
+  },
+  "tally.whoPoints": {
+    en: "Same points too! Who got there first?",
+    es: "¡Mismos puntos! ¿Quién llegó primero?",
+  },
+  "tally.whoWords": {
+    en: "No points! Who spoke first?",
+    es: "¡Sin puntos! ¿Quién habló primero?",
+  },
+  "tally.warmIs": { en: "Warm = 1 point", es: "Tibio = 1 punto" },
+  "tally.hotIs": { en: "Hot = 2 points", es: "Caliente = 2 puntos" },
+  "tally.point": { en: "point", es: "punto" },
+  "tally.points": { en: "points", es: "puntos" },
+  "tally.try": { en: "try", es: "intento" },
+  "tally.tries": { en: "tries", es: "intentos" },
+  "tally.lastPoint": { en: "Last point", es: "Último punto" },
+  "tally.firstWords": { en: "First words", es: "Primeras palabras" },
+  "tally.youPassed": { en: "YOU PASSED!", es: "¡PASARON!" },
+  "tally.youWon": { en: "YOU WON!", es: "¡GANARON!" },
+  "tally.soClose": { en: "SO CLOSE!", es: "¡CASI!" },
+  "tally.teamPassed": { en: "{team} PASS!", es: "¡PASAN {equipo}!" },
+  "tally.teamWon": { en: "{team} WIN!", es: "¡GANAN {equipo}!" },
+  "tally.nobody": { en: "NO JINXES!", es: "¡NINGÚN JINX!" },
+  "tally.nobodyHelp": {
+    en: "Overtime is next: the first team to Jinx wins.",
+    es: "Sigue el tiempo extra: gana el primer equipo en hacer Jinx.",
+  },
+  "tally.yours": { en: "You", es: "Ustedes" },
+  "tally.jinx": { en: "Jinx", es: "Jinx" },
+  "tally.jinxes": { en: "Jinxes", es: "Jinx" },
+  "tally.firstJinx": { en: "First Jinx", es: "Primer Jinx" },
+  "tally.passed": { en: "PASSED", es: "PASAN" },
+  "tally.out": { en: "OUT", es: "FUERA" },
+  "tally.lostMore": {
+    en: "The other team made more Jinxes",
+    es: "El otro equipo hizo más Jinx",
+  },
+  "tally.lostOnly": {
+    en: "Only the other team made a Jinx",
+    es: "Solo el otro equipo hizo Jinx",
+  },
+  "tally.lostFewerTries": {
+    en: "It was a tie, but the other team needed fewer tries",
+    es: "Empataron, pero el otro equipo necesitó menos intentos",
+  },
+  "tally.lostFaster": {
+    en: "It was a tie, but the other team Jinxed first",
+    es: "Empataron, pero el otro equipo hizo Jinx primero",
+  },
+  "tally.lostPoints": {
+    en: "The other team got more points",
+    es: "El otro equipo sacó más puntos",
+  },
+  "tally.lostPointsFirst": {
+    en: "Same points, but the other team got there first",
+    es: "Mismos puntos, pero el otro equipo llegó primero",
+  },
+  "tally.lostWordsFirst": {
+    en: "No points, but the other team spoke first",
+    es: "Sin puntos, pero el otro equipo habló primero",
+  },
+  "tally.lostOvertime": {
+    en: "The other team Jinxed first in overtime",
+    es: "El otro equipo hizo Jinx primero en el tiempo extra",
+  },
+  "tally.lostCoin": {
+    en: "Nobody said a word, and the other team got lucky",
+    es: "Nadie dijo una palabra, y el otro equipo tuvo suerte",
+  },
   "result.champions": { en: "CHAMPIONS!", es: "¡CAMPEONES!" },
   "result.place": { en: "You finished {place}", es: "Terminaste en {place}" },
   "result.place1": { en: "1st", es: "1.º" },
@@ -306,45 +393,35 @@ export const MESSAGES = {
   },
   "result.winner": {
     en: "{team} won the tournament",
-    es: "{team} ganó el torneo",
+    es: "{team} ganaron el torneo",
   },
 
   // Ranked
   "ranked.title": { en: "RANKED", es: "RANGO" },
   "ranked.yourRank": { en: "Your rank", es: "Tu rango" },
+  "ranked.infoOpen": { en: "Rewards at your rank", es: "Recompensas de tu rango" },
+  "ranked.infoTitle": { en: "Your Rank's Rewards", es: "Recompensas de tu rango" },
+  "ranked.infoPlace": { en: "Place", es: "Lugar" },
+  "ranked.infoPlace1": { en: "1st place", es: "1.er lugar" },
+  "ranked.infoPlace2": { en: "2nd place", es: "2.º lugar" },
+  "ranked.infoPlace3": { en: "3rd place", es: "3.er lugar" },
+  "ranked.infoPlaceOther": { en: "Other", es: "Otro" },
+  "ranked.infoClose": { en: "Agreed", es: "De acuerdo" },
   "ranked.toRankUp": {
-    en: "{n} points to rank up",
-    es: "{n} puntos para subir de rango",
+    en: "{n} points left to rank up",
+    es: "Te faltan {n} puntos para subir de rango",
   },
   "ranked.points": { en: "rank points", es: "puntos de rango" },
+  "ranked.rankUp": { en: "RANK UP!", es: "¡SUBES DE RANGO!" },
   "ranked.find": { en: "FIND MATCH", es: "BUSCAR PARTIDA" },
-  "ranked.vsBots": { en: "VS BOTS", es: "CONTRA BOTS" },
-  "ranked.vsBotsHelp": {
-    en: "Starts right away. Your teammate is a sharp computer frog, and the other teams get tougher as your rank goes up.",
-    es: "Empieza al instante. Tu compañero es una rana de la computadora muy lista, y los otros equipos se vuelven más difíciles al subir de rango.",
-  },
-  "ranked.vsBotsButton": { en: "PLAY NOW", es: "JUGAR YA" },
-  "ranked.vsBotsButtonSmall": {
-    en: "Play vs bots instead",
-    es: "Mejor jugar contra bots",
-  },
-  "ranked.vsPlayers": { en: "VS PLAYERS", es: "CONTRA JUGADORES" },
-  "ranked.vsPlayersHelp": {
-    en: "Real people only, with random teammates. A tournament starts when 16 frogs are searching at once.",
-    es: "Solo personas reales, con compañeros al azar. El torneo empieza cuando 16 ranas buscan a la vez.",
-  },
-  "ranked.vsPlayersButton": { en: "FIND PLAYERS", es: "BUSCAR JUGADORES" },
-  "ranked.searchingPlayers": {
-    en: "Looking for real players…",
-    es: "Buscando jugadores reales…",
+  "ranked.findTitle": { en: "TOURNAMENT", es: "TORNEO" },
+  "ranked.findHelp": {
+    en: "16 frogs, 8 teams of two, random teammates. Win your matches to climb the ranks and earn more rewards.",
+    es: "16 ranas, 8 equipos de dos, compañeros al azar. Gana tus partidas para subir de rango y ganar más premios.",
   },
   "ranked.playersSearching": {
     en: "{n} of {max} players searching",
     es: "{n} de {max} jugadores buscando",
-  },
-  "ranked.notEnough": {
-    en: "Not many frogs are online yet. Keep searching, or play against bots in the meantime.",
-    es: "Aún no hay muchas ranas conectadas. Sigue buscando o juega contra bots mientras tanto.",
   },
   "ranked.searching": { en: "Finding frogs…", es: "Buscando ranas…" },
   "ranked.cancel": { en: "Cancel", es: "Cancelar" },
@@ -383,8 +460,8 @@ export const MESSAGES = {
     es: "Las ranas nuevas no pierden puntos de rango por salir, pero no recibirás premios por este juego.",
   },
   "leave.strike": {
-    en: "Your teammate is a real person! Leaving early will cost you rank points and give you a strike.",
-    es: "¡Tu compañero es una persona real! Salir antes te costará puntos de rango y recibirás una falta.",
+    en: "Leaving early will cost you rank points and give you a strike.",
+    es: "Salir antes te costará puntos de rango y recibirás una falta.",
   },
   "leave.strikeMore": {
     en: "Leave again and you'll get a timeout from playing with people.",
@@ -408,30 +485,26 @@ export const MESSAGES = {
   "tier.epic": { en: "Epic", es: "Épico" },
   "tier.legendary": { en: "Legendary", es: "Legendario" },
   "game.skip": { en: "SKIP", es: "SALTAR" },
-  "ranked.strikeTitle": { en: "Strike {n}!", es: "¡Falta {n}!" },
-  "ranked.strikeToast": {
-    en: "You left a match against real players. 3 strikes and you get a timeout from playing with people.",
-    es: "Saliste de una partida con jugadores reales. Con 3 faltas no podrás jugar con personas por un rato.",
-  },
-  "ranked.bannedToast": {
-    en: "Too many matches left early. You can't play against people for a while. Bots are still open!",
-    es: "Saliste de demasiadas partidas. No puedes jugar con personas por un rato. ¡Los bots siguen abiertos!",
-  },
   "ranked.strikeWarn": {
-    en: "Warning: you have {n} of 3 strikes for leaving matches against players. Strikes clear after a day.",
-    es: "Aviso: tienes {n} de 3 faltas por salir de partidas con jugadores. Se borran después de un día.",
+    en: "Warning: you have {n} of 3 strikes for leaving ranked matches. Strikes clear after a day.",
+    es: "Aviso: tienes {n} de 3 faltas por salir de partidas de rango. Se borran después de un día.",
   },
   "ranked.banned": {
-    en: "You left too many matches. You can play against people again in {t}.",
-    es: "Saliste de demasiadas partidas. Podrás jugar con personas otra vez en {t}.",
+    en: "You left too many matches. You can play ranked again in {t}.",
+    es: "Saliste de demasiadas partidas. Podrás jugar en rango otra vez en {t}.",
   },
-  "result.levelUp": { en: "LEVEL UP!", es: "¡SUBISTE DE NIVEL!" },
-  "result.levelShort": { en: "LVL", es: "NIV" },
+  "result.levelUp": { en: "MASTERY UP!", es: "¡MÁS MAESTRÍA!" },
+  "result.levelShort": { en: "MASTERY", es: "MAESTRÍA" },
   "result.bonus": { en: "Beginner bonus ×{n}", es: "Bono de novato ×{n}" },
   "game.practice": { en: "Practice", es: "Práctica" },
   "game.errRude": {
     en: "Let's keep it friendly.",
     es: "Mantengámoslo amistoso.",
+  },
+  // For "say moon", "di luna"... (see cheating.ts)
+  "game.errCheat": {
+    en: "No cheating!",
+    es: "¡Sin trampas!",
   },
   "game.errNotWord": {
     en: "That doesn't look like a real word.",
@@ -478,8 +551,8 @@ export const MESSAGES = {
   "how.title": { en: "HOW TO PLAY", es: "CÓMO JUGAR" },
   "how.step1Title": { en: "Think of a word", es: "Piensa una palabra" },
   "how.step1": {
-    en: "You and your teammate each type any word, in secret.",
-    es: "Tú y tu compañero escriben una palabra cualquiera, en secreto.",
+    en: "You and your teammate each type any word.",
+    es: "Tú y tu compañero escriben una palabra cualquiera.",
   },
   "how.step2Title": { en: "Reveal together", es: "Revélenla juntos" },
   "how.step2": {
@@ -493,37 +566,31 @@ export const MESSAGES = {
   },
   "how.step4Title": { en: "No repeats", es: "Sin repetir" },
   "how.step4": {
-    en: "Each word can be used once per chain. Plurals, accents and capitals don't matter, and English matches Spanish.",
-    es: "Cada palabra se usa una sola vez por cadena. Los plurales, acentos y mayúsculas no importan, y el inglés coincide con el español.",
+    en: "Each word can be used once per chain. Plurals, accents and capitals don't matter.",
+    es: "Cada palabra se usa una sola vez por cadena. Los plurales, acentos y mayúsculas no importan.",
   },
   "how.example": { en: "Watch an example", es: "Mira un ejemplo" },
-  "how.modes": { en: "Ways to play", es: "Formas de jugar" },
-  "how.duo": {
-    en: "1v1 Duo — you and a friend, just for fun.",
-    es: "Dúo 1v1 — tú y un amigo, solo por diversión.",
-  },
-  "how.tournament": {
-    en: "2v2 Tournament — up to 8 teams in a casual knockout.",
-    es: "Torneo 2v2 — hasta 8 equipos en eliminatorias casuales.",
-  },
-  "how.ranked": {
-    en: "Ranked — play vs bots right away, or vs real players with random teammates. Jinx first to advance.",
-    es: "Rango — juega contra bots al instante, o contra jugadores reales con compañeros al azar. El primero en hacer Jinx avanza.",
-  },
-  "how.tips": { en: "Good to know", es: "Bueno saber" },
+  "how.tips": { en: "Rules", es: "Reglas" },
   "how.tip1": {
     en: "After a miss you'll see how close you were: Hot, Warm or Cold.",
     es: "Después de fallar verás qué tan cerca estuvieron: Caliente, Tibio o Frío.",
   },
-  "how.tip2": {
-    en: "In a game you can send quick reactions, but there's no chat. No telling your teammate the word!",
-    es: "En la partida puedes enviar reacciones rápidas, pero no hay chat. ¡Nada de decirle la palabra a tu compañero!",
-  },
   "how.tip3": {
-    en: "Movies, games and famous names count too: wizard + glasses could be Harry Potter. Small typos are forgiven.",
-    es: "Las películas, juegos y famosos también cuentan: mago + lentes podría ser Harry Potter. Se perdonan los errores pequeños.",
+    en: "Movies, games and famous names count too.",
+    es: "Las películas, juegos y famosos también cuentan.",
   },
-  "how.tryIt": { en: "PRACTICE NOW", es: "PRACTICAR YA" },
+  "how.tip4": {
+    en: "In a tournament match the team with more Jinxes advances. On a tie, the team that needed fewer tries, then the one that Jinxed first. If nobody Jinxes, warm links give 1 point and hot links 2.",
+    es: "En un torneo avanza el equipo con más Jinx. Si empatan, el que necesitó menos intentos y, si no, el que hizo Jinx primero. Si nadie hace Jinx, las palabras tibias dan 1 punto y las calientes 2.",
+  },
+  "how.tip5": {
+    en: "Earn flies from games, daily missions and gaining Mastery, and spend them in the Shop on frog colors, hats, robes and lily pads.",
+    es: "Gana moscas en partidas, misiones diarias y al subir de Maestría, y gástalas en la Tienda en colores, sombreros, túnicas y nenúfares.",
+  },
+  "how.tip6": {
+    en: "Leaving a ranked match early costs trophies and gives you a strike. Three strikes and you get a timeout from ranked.",
+    es: "Salir antes de una partida de rango te quita trofeos y te da una falta. Con tres faltas no podrás jugar rango por un rato.",
+  },
 
   // Profile: stats, history, achievements
   "profile.stats": { en: "Stats", es: "Estadísticas" },
@@ -554,21 +621,20 @@ export const MESSAGES = {
   },
   "daily.streak": { en: "Day {n} in a row", es: "Día {n} seguido" },
 
+  // Daily missions
+  "nav.missions": { en: "Missions", es: "Misiones" },
+  "missions.title": { en: "DAILY MISSIONS", es: "MISIONES DIARIAS" },
+  "missions.refresh": { en: "New missions in", es: "Nuevas misiones en" },
+  "missions.claim": { en: "Collect", es: "Recoger" },
+  "missions.close": { en: "Close", es: "Cerrar" },
+
   // Sound
   "settings.sound": { en: "Sound effects", es: "Efectos de sonido" },
-  "settings.soundHelp": {
-    en: "Little beeps and fanfares while you play.",
-    es: "Pequeños sonidos y fanfarrias mientras juegas.",
-  },
   "settings.music": { en: "Music", es: "Música" },
-  "settings.musicHelp": {
-    en: "A song that plays during matches.",
-    es: "Una canción que suena durante las partidas.",
-  },
   "settings.musicVolume": { en: "Music volume", es: "Volumen de la música" },
 
   // Words used on several pages
-  "common.level": { en: "Level {n}", es: "Nivel {n}" },
+  "common.level": { en: "Mastery {n}", es: "Maestría {n}" },
   "common.wear": { en: "Wear", es: "Poner" },
   "common.wearing": { en: "Wearing", es: "Puesto" },
   "common.color": { en: "Color", es: "Color" },
@@ -589,16 +655,7 @@ export const MESSAGES = {
     es: "{n} puntos para {rank}",
   },
   "profile.rankTop": { en: "Top rank reached", es: "Rango máximo alcanzado" },
-  "profile.rankHelp": {
-    en: "Win Ranked games to climb.",
-    es: "Gana partidas de Rango para subir.",
-  },
   "profile.frog": { en: "Your frog", es: "Tu rana" },
-  "profile.moreInShop": {
-    en: "Get more in the shop",
-    es: "Consigue más en la tienda",
-  },
-  "profile.banner": { en: "Banner", es: "Banner" },
   "profile.frames": { en: "Frames", es: "Marcos" },
   "friends.blocked": { en: "Blocked players", es: "Jugadores bloqueados" },
   "card.games": { en: "Matches", es: "Partidas" },
@@ -618,10 +675,6 @@ export const MESSAGES = {
     en: "Blocked: you won't see their chat messages or reactions.",
     es: "Bloqueado: no verás sus mensajes ni reacciones.",
   },
-  "profile.unlockHelp": {
-    en: "New banners and frames unlock as you level up. The moving frames are the hardest to get!",
-    es: "Los banners y marcos nuevos se desbloquean al subir de nivel. ¡Los marcos animados son los más difíciles de conseguir!",
-  },
 
   // Shop
   "shop.title": { en: "SHOP", es: "TIENDA" },
@@ -633,31 +686,30 @@ export const MESSAGES = {
   "shop.free": { en: "Free", es: "Gratis" },
   "shop.need": { en: "Need {n} more", es: "Faltan {n}" },
   "shop.tryingOn": { en: "Trying on", es: "Probando" },
-  "shop.earn": {
-    en: "Earn Flies by leveling up and winning battles.",
-    es: "Gana Moscas al subir de nivel y ganar batallas.",
-  },
   "shop.bought": { en: "Bought!", es: "¡Comprado!" },
+  // Outfits that are given, not sold (catalog.ts, "reward").
+  "reward.signup": { en: "Sign-up reward", es: "Premio de registro" },
+  "reward.streak5": { en: "5-day streak", es: "Racha de 5 días" },
+  "reward.streak10": { en: "10-day streak", es: "Racha de 10 días" },
+  "reward.how.signup": {
+    en: "Free when you sign in with email on your profile.",
+    es: "Gratis al iniciar sesión con tu correo en tu perfil.",
+  },
+  "reward.how.streak5": {
+    en: "Free when you collect the daily gift 5 days in a row.",
+    es: "Gratis al recoger el regalo diario 5 días seguidos.",
+  },
+  "reward.how.streak10": {
+    en: "Free when you collect the daily gift 10 days in a row.",
+    es: "Gratis al recoger el regalo diario 10 días seguidos.",
+  },
 
   // Friends
   "friends.title": { en: "FRIENDS", es: "AMIGOS" },
   "friends.invite": { en: "Invite a friend", es: "Invita a un amigo" },
-  "friends.inviteHelp": {
-    en: "Send your link with any app. When your friend opens it, they can add you.",
-    es: "Envía tu enlace con cualquier app. Cuando tu amigo lo abra, podrá agregarte.",
-  },
   "friends.yourCode": { en: "Your friend code", es: "Tu código de amigo" },
   "friends.copy": { en: "Copy link", es: "Copiar enlace" },
   "friends.copied": { en: "Copied!", es: "¡Copiado!" },
-  "friends.more": { en: "More", es: "Más" },
-  "friends.shareText": {
-    en: "Join me on JINX! Add me as a friend:",
-    es: "¡Juega JINX! conmigo. Agrégame como amigo:",
-  },
-  "friends.pasteHelp": {
-    en: "Link copied. Paste it into a message in {app}.",
-    es: "Enlace copiado. Pégalo en un mensaje de {app}.",
-  },
   "friends.add": { en: "Add a friend", es: "Agregar un amigo" },
   "friends.addPlaceholder": {
     en: "Paste a link or code",
@@ -675,6 +727,7 @@ export const MESSAGES = {
     es: "Aún no tienes amigos. Envía tu enlace para empezar.",
   },
   "friends.remove": { en: "Remove", es: "Quitar" },
+  "friends.profile": { en: "Profile", es: "Perfil" },
   "friends.added": { en: "Friend added!", es: "¡Amigo agregado!" },
   "friends.exists": { en: "Already your friend.", es: "Ya es tu amigo." },
   "friends.self": {
@@ -686,41 +739,19 @@ export const MESSAGES = {
     es: "Eso no parece un código de amigo.",
   },
   "friends.unnamed": { en: "A frog", es: "Una rana" },
-  "friends.localNote": {
-    en: "Friends are saved on this device for now. Playing together online arrives with multiplayer.",
-    es: "Por ahora los amigos se guardan en este dispositivo. Jugar en línea llegará con el multijugador.",
-  },
 
   // Settings
   "settings.title": { en: "SETTINGS", es: "AJUSTES" },
   "settings.language": { en: "Language", es: "Idioma" },
   "settings.lowPower": { en: "Low power mode", es: "Modo de bajo consumo" },
-  "settings.lowPowerHelp": {
-    en: "Fewer animations. Easier on batteries and older devices.",
-    es: "Menos animaciones. Mejor para la batería y los dispositivos antiguos.",
-  },
-  "settings.colorblind": { en: "Colorblind mode", es: "Modo daltónico" },
-  "settings.colorblindHelp": {
-    en: "Adds a shape to every frog color, so nothing depends on color alone.",
-    es: "Añade una figura a cada color de rana, para no depender solo del color.",
-  },
   "settings.autocorrect": { en: "Autocorrect", es: "Autocorrección" },
-  "settings.autocorrectHelp": {
-    en: "Fixes likely typos before your word is locked in, so a slip of the finger never costs you a Jinx.",
-    es: "Corrige posibles errores antes de elegir tu palabra, para que un dedazo nunca te cueste un Jinx.",
-  },
-  "settings.tryIt": { en: "Try it here", es: "Pruébalo aquí" },
-  "settings.tryPlaceholder": { en: "Type a word", es: "Escribe una palabra" },
   "settings.testing": { en: "Testing tools", es: "Herramientas de prueba" },
-  "settings.testingHelp": {
-    en: "Shortcuts for trying levels, the shop and ranks without playing. Remove before launch.",
-    es: "Atajos para probar niveles, la tienda y los rangos sin jugar. Quitar antes del lanzamiento.",
-  },
   "settings.testBattle": {
     en: "Win a test battle",
     es: "Ganar batalla de prueba",
   },
-  "settings.testLevel": { en: "+1 level", es: "+1 nivel" },
+  "settings.testLevel": { en: "+1 mastery", es: "+1 maestría" },
+  "settings.testRank": { en: "+1 rank", es: "+1 rango" },
   "settings.testFlies": { en: "+250 Flies", es: "+250 Moscas" },
   "settings.reset": { en: "Reset my save", es: "Borrar mi partida" },
   "settings.resetConfirm": {

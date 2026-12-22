@@ -2,10 +2,13 @@
 
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { DEFAULT_LOOK } from "../lib/catalog";
 import type { MessageKey } from "../lib/messages";
 import { player, usePlayer, useReady, useText } from "../lib/player";
+import type { Friend } from "../lib/player";
+import PlayerCard from "./game/PlayerCard";
+import CopyLink from "./CopyLink";
 import { TrashIcon } from "./Icons";
-import ShareRow from "./ShareRow";
 import T from "./T";
 
 /*
@@ -70,10 +73,12 @@ export default function FriendsScreen() {
   const [pasted, setPasted] = useState("");
   // A short message under the "add" box, as a key from messages.ts.
   const [addNote, setAddNote] = useState<MessageKey | null>(null);
+  // The friend whose profile is open (only friends with a saved profile).
+  const [shown, setShown] = useState<Friend | null>(null);
 
   if (!ready) return <div className="panel min-h-96" aria-busy="true" />;
 
-  /* ---- The invite link and the message that goes with it ---- */
+  /* ---- The invite link ---- */
   const link =
     `${window.location.origin}/friends?add=${save.friendCode}` +
     (save.name ? `&name=${encodeURIComponent(save.name)}` : "");
@@ -113,20 +118,16 @@ export default function FriendsScreen() {
         <h2 className="panel-title">
           <T k="friends.invite" />
         </h2>
-        <p className="hint mb-4">
-          <T k="friends.inviteHelp" />
-        </p>
 
-        <div className="mb-5 flex flex-wrap items-center gap-3">
-          <span className="hint">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 max-sm:gap-x-2">
+          <span className="hint max-sm:basis-full">
             <T k="friends.yourCode" />
           </span>
-          <span className="rounded-xl border-[3px] border-jinx-ink bg-jinx-yellow px-3 py-1 font-display text-2xl tracking-wider text-jinx-ink shadow-[0_4px_0_#12051f]">
+          <span className="rounded-xl border-[3px] border-jinx-ink bg-jinx-yellow px-3 py-1 font-display text-2xl tracking-wider max-sm:px-2 max-sm:text-xl text-jinx-ink shadow-[0_4px_0_#12051f]">
             {save.friendCode}
           </span>
+          <CopyLink link={link} className="whitespace-nowrap max-sm:!px-2.5" />
         </div>
-
-        <ShareRow link={link} text={t("friends.shareText")} />
       </section>
 
       {/* ---- Add a friend by pasting their link or code ---- */}
@@ -196,6 +197,15 @@ export default function FriendsScreen() {
                   </span>
                   <span className="hint">{friend.code}</span>
                 </span>
+                {friend.card && (
+                  <button
+                    type="button"
+                    className="btn btn-small"
+                    onClick={() => setShown(friend)}
+                  >
+                    <T k="friends.profile" />
+                  </button>
+                )}
                 <button
                   type="button"
                   className="btn btn-dark btn-small"
@@ -207,11 +217,35 @@ export default function FriendsScreen() {
             ))}
           </ul>
         )}
-
-        <p className="hint mt-5">
-          <T k="friends.localNote" />
-        </p>
       </section>
+
+      {/* ---- Testing tools (temporary: take out before launch) ---- */}
+      <section className="panel dev-tools">
+        <h2 className="panel-title !mb-0">Testing tools</h2>
+        <div className="flex flex-wrap gap-3">
+          <button
+            type="button"
+            className="btn btn-dark"
+            disabled={save.friends.some((f) => f.code === "FROG-TEST1")}
+            onClick={() => player.addTestFriend()}
+          >
+            Add bot friend
+          </button>
+        </div>
+      </section>
+
+      {shown?.card && (
+        <PlayerCard
+          player={{
+            name: shown.name,
+            look: shown.look ?? DEFAULT_LOOK,
+            card: shown.card,
+            bot: false,
+          }}
+          isYou={false}
+          onClose={() => setShown(null)}
+        />
+      )}
 
       {/* ---- Players you blocked ---- */}
       {save.blocked.length > 0 && (

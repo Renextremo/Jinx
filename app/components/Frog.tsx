@@ -17,8 +17,8 @@ import {
  *
  *   <Frog look={player.look} className="w-40" />
  *
- * If the look is the original one, it simply shows the drawing. Otherwise it
- * paints a recolored copy onto a <canvas> (see app/lib/frog-paint.ts).
+ * If the look is the original one, it simply shows a ready-made picture. Otherwise it
+ * paints the color, robe and hat onto a <canvas> (see app/lib/frog-paint.ts).
  *
  * `detail` is how sharp to paint: 1 is full size, 0.4 is plenty for small
  * cards and paints much faster.
@@ -48,7 +48,7 @@ export default function Frog({
   if (original) {
     return (
       <Image
-        src="/frog/frog.png"
+        src="/frog/frog-classic.png"
         alt=""
         width={FROG_WIDTH}
         height={FROG_HEIGHT}

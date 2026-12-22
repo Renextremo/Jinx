@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import {
-  BANNERS,
   COSTUMES,
   HATS,
   FRAMES,
@@ -20,6 +20,7 @@ import { DEFAULT_PAD, FrogOnPad } from "./FrogPad";
 import { CheckIcon, FlyIcon, LockIcon, ShopIcon } from "./Icons";
 import { AchievementsPanel, HistoryPanel, StatsPanel } from "./ProfileExtras";
 import ProfilePicture from "./ProfilePicture";
+import RankBadge from "./RankBadge";
 import T from "./T";
 
 /*
@@ -27,15 +28,14 @@ import T from "./T";
  * -------------
  * The contents of the Profile page, from top to bottom:
  *
- *   1. Your card: banner, picture, name, level, rank and Flies
+ *   1. Your card: picture, name, level, rank and Flies
  *   2. Your frog: try on the colors, hats and costumes you own
- *   3. Banners:  pick one you have unlocked
- *   4. Pictures: pick one you have unlocked
- *   5. Achievements: goals that pay out Flies
+ *   3. Frames: pick one you have unlocked
+ *   4. Achievements: goals that pay out Flies
  *
  * Stats and recent games sit between the card and the frog.
  *
- * Banners and pictures unlock by reaching a level. Frog items come from the
+ * Frames unlock by reaching a level. Frog items come from the
  * shop.
  */
 
@@ -58,8 +58,6 @@ export default function ProfileScreen() {
 
   const { level, xpIntoLevel, xpNeeded } = levelFor(save.xp);
   const { rank, next } = rankFor(save.rankPoints);
-  const banner =
-    BANNERS.find((entry) => entry.id === save.banner) ?? BANNERS[0];
 
   // How far along the bar is, as a percent.
   const xpPercent = (xpIntoLevel / xpNeeded) * 100;
@@ -74,15 +72,12 @@ export default function ProfileScreen() {
     <div className="flex flex-col gap-6">
       {/* ---- 1. Your card ---- */}
       <section className="panel !p-0">
-        <div className="banner" style={{ background: banner.background }} />
-
-        <div className="flex flex-col gap-4 p-5 pt-0 sm:flex-row sm:items-end sm:gap-5">
-          {/* The picture sits half on the banner. */}
+        <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:gap-5">
           <ProfilePicture
             look={save.look}
             frameId={save.frame}
             detail={1}
-            className="-mt-12 size-28 self-center sm:self-auto"
+            className="mt-6 mb-4 size-28 self-center sm:mx-4 sm:mb-5 sm:self-auto"
           />
 
           <div className="min-w-0 flex-1">
@@ -120,7 +115,7 @@ export default function ProfileScreen() {
             </div>
           </div>
 
-          <Link href="/shop" className="flies-pill self-center sm:self-end">
+          <Link href="/shop" className="flies-pill self-center">
             <FlyIcon />
             {save.flies}
             <span className="sr-only">
@@ -130,16 +125,20 @@ export default function ProfileScreen() {
         </div>
 
         {/* Rank */}
-        <div className="border-t-[3px] border-dashed border-white/10 p-5">
+        <div className="border-t-[3px] border-white/10 p-5">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <span className="hint">
               <T k="profile.rank" />
             </span>
+            {/* The rank badge, with the rank's name in its color. */}
             <span
-              className="rounded-full border-[3px] border-jinx-ink px-3 py-0.5 font-display text-xl text-jinx-ink shadow-[0_4px_0_#12051f]"
-              style={{ background: rank.color }}
+              className="card-rank profile-rank"
+              style={{ "--rank": rank.color } as CSSProperties}
             >
-              <T text={rank.name} />
+              <RankBadge rank={rank} />
+              <span className="card-rank-name">
+                <T text={rank.name} />
+              </span>
             </span>
             <div className="bar min-w-32 flex-1">
               <div className="bar-fill" style={{ width: `${rankPercent}%` }} />
@@ -158,9 +157,6 @@ export default function ProfileScreen() {
               )}
             </span>
           </div>
-          <p className="hint mt-2">
-            <T k="profile.rankHelp" />
-          </p>
         </div>
       </section>
 
@@ -221,13 +217,13 @@ export default function ProfileScreen() {
                       {item.kind === "pad" ? (
                         <FrogOnPad
                           look={{ ...save.look, pad: item.id }}
-                          detail={0.3}
+                          detail={0.45}
                           className="w-16"
                         />
                       ) : (
                         <Frog
                           look={{ ...save.look, [item.kind]: item.id }}
-                          detail={0.3}
+                          detail={0.45}
                           className="w-16"
                         />
                       )}
@@ -237,9 +233,7 @@ export default function ProfileScreen() {
                         <span
                           className="swatch"
                           style={{ background: item.swatch }}
-                        >
-                          <span className="cb-only">{item.symbol}</span>
-                        </span>
+                        />
                       )}
                       <span>
                         <T text={item.name} />
@@ -256,49 +250,13 @@ export default function ProfileScreen() {
             </div>
 
             <Link href="/shop" className="btn btn-dark mt-5">
-              <ShopIcon /> <T k="profile.moreInShop" />
+              <ShopIcon /> <T k="nav.shop" />
             </Link>
           </div>
         </div>
       </section>
 
-      {/* ---- 3. Banners ---- */}
-      <section className="panel">
-        <h2 className="panel-title">
-          <T k="profile.banner" />
-        </h2>
-        <div className="tile-grid">
-          {BANNERS.map((entry) => {
-            const locked = level < entry.level;
-            return (
-              <button
-                key={entry.id}
-                type="button"
-                className="tile"
-                aria-pressed={entry.id === save.banner}
-                disabled={locked}
-                onClick={() => player.setBanner(entry.id)}
-              >
-                <span
-                  className="tile-art h-12 w-full rounded-xl border-[3px] border-jinx-ink"
-                  style={{ background: entry.background }}
-                />
-                <span className="tile-name">
-                  <T text={entry.name} />
-                </span>
-                {locked && (
-                  <span className="tag">
-                    <LockIcon />{" "}
-                    <T k="common.level" values={{ n: entry.level }} />
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* ---- 4. Frames around your profile picture ---- */}
+      {/* ---- 3. Frames around your profile picture ---- */}
       <section className="panel">
         <h2 className="panel-title">
           <T k="profile.frames" />
@@ -335,12 +293,9 @@ export default function ProfileScreen() {
             );
           })}
         </div>
-        <p className="hint mt-5">
-          <T k="profile.unlockHelp" />
-        </p>
       </section>
 
-      {/* ---- 5. Achievements ---- */}
+      {/* ---- 4. Achievements ---- */}
       <AchievementsPanel />
     </div>
   );

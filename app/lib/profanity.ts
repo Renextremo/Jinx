@@ -138,6 +138,37 @@ const WHOLE_WORD_ONLY = [
 const ANY_VOWELS = ["nigger", "nigga", "faggot", "retard"];
 
 /* Real, innocent words that sound like something on the lists above. */
+/* Real names and titles that only sound or look like something rude. The
+   whole text has to be exactly this. */
+const plainName = (text: string) =>
+  text
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[^a-z ]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+const FAMOUS = new Set([
+  "spy x family",
+  "quentin tarantino",
+  "hannibal",
+  "hannibal lecter",
+  "cannibal",
+  "canibal",
+  "beanie babies",
+  "puss in boots",
+  "moby dick",
+  "area cincuenta y uno",
+  "violet evergarden",
+  "calibre cincuenta",
+  "bersuit vergarabat",
+  "sofia vergara",
+  "courteney cox",
+  "lex luthor",
+  "dick dastardly",
+  "sora",
+  "fuecoco",
+]);
+
 const ALLOWED = [
   "nigeria",
   "snigger",
@@ -398,6 +429,7 @@ function offensiveGroups(words: string[]) {
 
 /* Is this text offensive? Used for guesses and frog names. */
 export function isOffensive(text: string) {
+  if (FAMOUS.has(plainName(text))) return false;
   return offensiveGroups(text.split(/\s+/).filter(Boolean)).length > 0;
 }
 
@@ -449,9 +481,14 @@ export function learnWordShapes(knownWords: string[]) {
 }
 
 export function looksLikeAWord(text: string) {
-  return text
-    .split(/[\s-]+/)
-    .filter(Boolean)
+  const parts = text.split(/[\s.&-]+/).filter(Boolean);
+  // Short pieces without vowels are fine next to a real word: "Dr House",
+  // "Mr Bean", "JK Rowling", "Jay Z", "Samuel L Jackson". Alone they are not.
+  const isInitials = (part: string) => /^[^\d\W_]{1,3}$/.test(part) && !/[aeiouy]/i.test(part);
+  const real = parts.filter((part) => !isInitials(part));
+  return (
+    real.some((part) => letters(part).length > 2) || real.length === parts.length
+  ) && real
     .every((part) => {
       const plain = spelled(part);
       if (plain.length < 2) return /[aeiouy]/.test(plain);

@@ -6,8 +6,7 @@ import type { RoomAction } from "../../lib/game/client";
 import type { RoomView } from "../../lib/game/types";
 import type { MessageKey } from "../../lib/messages";
 import { useText } from "../../lib/player";
-import { CopyIcon } from "../Icons";
-import { copyText } from "../ShareRow";
+import CopyLink from "../CopyLink";
 import ChatPanel from "./ChatPanel";
 import RulesPicker from "./RulesPicker";
 import { teamColor } from "../../lib/team-colors";
@@ -38,7 +37,6 @@ type Props = {
 export default function Lobby({ view, act }: Props) {
   const t = useText();
   const [problem, setProblem] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false); // "Copied!" for a moment
 
   const isLeader = view.leaderId === view.you;
   const { settings } = view;
@@ -93,18 +91,7 @@ export default function Lobby({ view, act }: Props) {
                 values={{ n: seated, max: view.seats.length }}
               />
             </span>
-            <button
-              type="button"
-              className="btn btn-dark btn-small"
-              onClick={async () => {
-                if (await copyText(link)) {
-                  setCopied(true);
-                  setTimeout(() => setCopied(false), 1800);
-                }
-              }}
-            >
-              <CopyIcon /> <T k={copied ? "friends.copied" : "friends.copy"} />
-            </button>
+            <CopyLink link={link} className="btn-dark btn-small" />
           </section>
 
           {/* ---- Rules ---- */}
@@ -225,11 +212,6 @@ export default function Lobby({ view, act }: Props) {
             })}
           </div>
 
-          {!settings.isPublic && blocker && (
-            <p className="hint mt-4">
-              <T k="lobby.publicTip" />
-            </p>
-          )}
         </section>
 
         {/* ---- Chat ---- */}

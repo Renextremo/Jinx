@@ -5,11 +5,12 @@ import type { RoomView } from "../../lib/game/types";
 import { MESSAGES } from "../../lib/messages";
 import type { MessageKey } from "../../lib/messages";
 import { beginnerBonus, boostRewards, usePlayer } from "../../lib/player";
-import { levelFor } from "../../lib/catalog";
+import { levelFor, rankPlaceRewards } from "../../lib/catalog";
 import Frog from "../Frog";
 import { DoorIcon, FlyIcon, HatStarIcon, HomeIcon, TrophyIcon } from "../Icons";
 import T, { ChunkyT } from "../T";
 import CountUp from "../CountUp";
+import RankResult from "./RankResult";
 import XpMeter from "./XpMeter";
 import Bracket from "./Bracket";
 import { Confetti, findPlayer, findTeam, yourTeam } from "./shared";
@@ -21,6 +22,7 @@ import { Confetti, findPlayer, findTeam, yourTeam } from "./shared";
  * knocked out and the others are still playing.
  *
  * Shows the champions on a podium, where you finished, and what you earned.
+ * Ranked games have two boxes side by side: your rank, and your rewards.
  * The rewards are added to your save by RoomScreen, only once per game.
  */
 
@@ -58,7 +60,12 @@ export default function Results({
     (entry) => entry.id === `${view.code}-${view.gameId}`,
   );
   const bonus = counted?.bonus ?? beginnerBonus(levelFor(save.xp).level);
-  const rewards = team?.rewards ? boostRewards(team.rewards, bonus) : null;
+  // Ranked rewards also depend on your rank when the game ended.
+  const ranked =
+    team?.rewards && view.kind === "ranked"
+      ? rankPlaceRewards(team.placement, counted?.rankBefore ?? save.rankPoints)
+      : team?.rewards;
+  const rewards = ranked ? boostRewards(ranked, bonus) : null;
   const isDuo = view.settings.mode === "duo";
   const isOver = view.phase === "done";
   const isLeader = view.leaderId === view.you;
@@ -142,57 +149,52 @@ export default function Results({
 
       {/* ---- Rewards ---- */}
       {rewards && (
-        <section className="panel w-full max-w-xl">
-          <h2 className="panel-title">
-            <T k="result.rewards" />
-          </h2>
-          <div className="reward-grid">
-            <div className="reward">
-              <FlyIcon />
-              <CountUp
-                className="reward-value"
-                value={rewards.flies}
-                delay={350}
-              />
-              <span className="hint">
-                <T k="result.flies" />
-              </span>
-            </div>
-            <div className="reward">
-              <HatStarIcon />
-              <CountUp
-                className="reward-value"
-                value={rewards.xp}
-                delay={500}
-              />
-              <span className="hint">
-                <T k="result.xp" />
-              </span>
-            </div>
-            {view.kind === "ranked" && (
-              <div className="reward">
-                <TrophyIcon />
-                <CountUp
-                  className={`reward-value ${rewards.rankPoints < 0 ? "is-negative" : ""}`}
-                  value={rewards.rankPoints}
-                  delay={650}
-                />
-                <span className="hint">
-                  <T k="result.rankPoints" />
-                </span>
-              </div>
-            )}
-          </div>
-          {/* The XP bar filling up (and maybe a LEVEL UP!). Shown once the
-              game has been counted, so we know where your XP started. */}
-          {counted?.xp !== undefined && (
-            <XpMeter
-              key={counted.id}
-              startXp={save.xp - counted.xp}
-              gainedXp={counted.xp}
+        <div className={view.kind === "ranked" ? "result-split" : "contents"}>
+          {view.kind === "ranked" && (
+            <RankResult
+              points={save.rankPoints}
+              change={counted?.rankChange ?? rewards.rankPoints}
             />
           )}
-        </section>
+          <section className="panel w-full max-w-xl">
+            <h2 className="panel-title">
+              <T k="result.rewards" />
+            </h2>
+            <div className="reward-grid">
+              <div className="reward">
+                <FlyIcon />
+                <CountUp
+                  className="reward-value"
+                  value={rewards.flies}
+                  delay={350}
+                />
+                <span className="hint">
+                  <T k="result.flies" />
+                </span>
+              </div>
+              <div className="reward">
+                <HatStarIcon />
+                <CountUp
+                  className="reward-value"
+                  value={rewards.xp}
+                  delay={500}
+                />
+                <span className="hint">
+                  <T k="result.xp" />
+                </span>
+              </div>
+            </div>
+            {/* The XP bar filling up (and maybe a LEVEL UP!). Shown once the
+                game has been counted, so we know where your XP started. */}
+            {counted?.xp !== undefined && (
+              <XpMeter
+                key={counted.id}
+                startXp={save.xp - counted.xp}
+                gainedXp={counted.xp}
+              />
+            )}
+          </section>
+        </div>
       )}
 
       {/* ---- What next ---- */}

@@ -75,6 +75,8 @@ export default function ShopScreen() {
   const owned = ownsItem(save.owned, shown.id);
   const wearing = wornIn(save.look, shown.kind) === shown.id;
   const missing = shown.price - save.flies; // more than 0 means "cannot afford"
+  // Reward outfits can't be bought, only earned.
+  const reward = "reward" in shown ? shown.reward : undefined;
 
   function buy() {
     if (player.buy(shown.id)) {
@@ -116,7 +118,12 @@ export default function ShopScreen() {
         )}
 
         <div className="mt-4 flex flex-wrap items-center gap-3">
-          {!owned && (
+          {!owned && reward && (
+            <p className="hint reward-how">
+              <T k={`reward.how.${reward}`} />
+            </p>
+          )}
+          {!owned && !reward && (
             <button
               type="button"
               className="btn btn-yellow"
@@ -126,7 +133,7 @@ export default function ShopScreen() {
               <T k="shop.buy" /> · <Price amount={shown.price} />
             </button>
           )}
-          {!owned && missing > 0 && (
+          {!owned && !reward && missing > 0 && (
             <span className="hint">
               <T k="shop.need" values={{ n: missing }} />
             </span>
@@ -194,13 +201,13 @@ export default function ShopScreen() {
                   {item.kind === "pad" ? (
                     <FrogOnPad
                       look={{ ...save.look, pad: item.id }}
-                      detail={0.3}
+                      detail={0.45}
                       className="w-24"
                     />
                   ) : (
                     <Frog
                       look={{ ...save.look, [item.kind]: item.id }}
-                      detail={0.3}
+                      detail={0.45}
                       className="w-24"
                     />
                   )}
@@ -217,10 +224,7 @@ export default function ShopScreen() {
                     <span
                       className="swatch"
                       style={{ background: item.swatch }}
-                    >
-                      {/* The shape only shows in colorblind mode. */}
-                      <span className="cb-only">{item.symbol}</span>
-                    </span>
+                    />
                   )}
                   <span>
                     <T text={item.name} />
@@ -235,6 +239,10 @@ export default function ShopScreen() {
                   <span className="tag">
                     <T k="shop.owned" />
                   </span>
+                ) : "reward" in item && item.reward ? (
+                  <span className="tag tag-reward">
+                    <T k={`reward.${item.reward}`} />
+                  </span>
                 ) : (
                   <span className="tag tag-price">
                     <Price amount={item.price} />
@@ -244,10 +252,6 @@ export default function ShopScreen() {
             );
           })}
         </div>
-
-        <p className="hint mt-5">
-          <T k="shop.earn" />
-        </p>
       </section>
     </div>
   );

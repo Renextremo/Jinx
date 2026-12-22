@@ -1,10 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { levelFor } from "../lib/catalog";
+import { levelFor, rankFor } from "../lib/catalog";
 import { playSound } from "../lib/sound";
-import { autocorrect } from "../lib/words";
-import { player, usePlayer, useReady, useText } from "../lib/player";
+import { player, usePlayer, useReady } from "../lib/player";
 import type { MessageKey } from "../lib/messages";
 import T from "./T";
 
@@ -12,35 +11,28 @@ import T from "./T";
  * SettingsScreen
  * --------------
  * The contents of the Settings page: language, sound effects, low power
- * mode, colorblind mode, autocorrect, and a folded box of testing tools.
+ * mode, autocorrect, and a folded box of testing tools.
  *
  * Each control reads its value from the save (`usePlayer`) and changes it
  * with `player.updateSettings(...)`. The save then tells the whole site to
  * redraw, so a change shows everywhere at once.
  */
 
-/* An on/off switch with its name and a line of explanation. */
+/* An on/off switch with its name. */
 function SwitchRow({
   name,
-  help,
   on,
   onChange,
 }: {
   name: MessageKey;
-  help: MessageKey;
   on: boolean;
   onChange: (next: boolean) => void;
 }) {
   return (
     <div className="setting-row">
-      <div>
-        <p className="setting-name" id={`${name}-name`}>
-          <T k={name} />
-        </p>
-        <p className="hint">
-          <T k={help} />
-        </p>
-      </div>
+      <p className="setting-name" id={`${name}-name`}>
+        <T k={name} />
+      </p>
       <div className="flex items-center gap-2.5">
         <span className="w-8 text-right text-sm font-black" aria-hidden="true">
           <T k={on ? "common.on" : "common.off"} />
@@ -62,10 +54,6 @@ function SwitchRow({
 export default function SettingsScreen() {
   const save = usePlayer();
   const ready = useReady();
-  const t = useText();
-
-  // What you typed in the "Try it here" box, to show the autocorrect at work.
-  const [sample, setSample] = useState("");
 
   // The reset button must be pressed twice. This remembers the first press.
   const [confirmingReset, setConfirmingReset] = useState(false);
@@ -104,10 +92,9 @@ export default function SettingsScreen() {
           </div>
         </div>
 
-        {/* ---- Sound, music, low power, colorblind, autocorrect ---- */}
+        {/* ---- Sound, music, low power, autocorrect ---- */}
         <SwitchRow
           name="settings.sound"
-          help="settings.soundHelp"
           on={settings.sound}
           onChange={(sound) => {
             player.updateSettings({ sound });
@@ -116,7 +103,6 @@ export default function SettingsScreen() {
         />
         <SwitchRow
           name="settings.music"
-          help="settings.musicHelp"
           on={settings.music}
           onChange={(music) => player.updateSettings({ music })}
         />
@@ -148,48 +134,14 @@ export default function SettingsScreen() {
         </div>
         <SwitchRow
           name="settings.lowPower"
-          help="settings.lowPowerHelp"
           on={settings.lowPower}
           onChange={(lowPower) => player.updateSettings({ lowPower })}
         />
         <SwitchRow
-          name="settings.colorblind"
-          help="settings.colorblindHelp"
-          on={settings.colorblind}
-          onChange={(colorblind) => player.updateSettings({ colorblind })}
-        />
-        <SwitchRow
           name="settings.autocorrect"
-          help="settings.autocorrectHelp"
           on={settings.autocorrect}
           onChange={(autocorrect) => player.updateSettings({ autocorrect })}
         />
-
-        {/* A box to feel the difference. The word box in the real game will
-            use these same three attributes.                                 */}
-        <label className="mt-1 block">
-          <span className="hint mb-1 block">
-            <T k="settings.tryIt" />
-          </span>
-          <input
-            className="field"
-            placeholder={t("settings.tryPlaceholder")}
-            autoCorrect={settings.autocorrect ? "on" : "off"}
-            autoCapitalize={settings.autocorrect ? "sentences" : "none"}
-            spellCheck={settings.autocorrect}
-            autoComplete="off"
-            value={sample}
-            onChange={(event) => setSample(event.target.value)}
-          />
-          {settings.autocorrect && autocorrect(sample, settings.language) && (
-            <span className="notice mt-2 block">
-              <T
-                k="settings.autocorrectPreview"
-                values={{ word: autocorrect(sample, settings.language)! }}
-              />
-            </span>
-          )}
-        </label>
       </section>
 
       {/* ---- Testing tools (temporary), folded away by default ---- */}
@@ -197,10 +149,7 @@ export default function SettingsScreen() {
         <summary className="panel-title cursor-pointer">
           <T k="settings.testing" />
         </summary>
-        <p className="hint mb-4">
-          <T k="settings.testingHelp" />
-        </p>
-        <div className="flex flex-wrap gap-3">
+        <div className="mt-4 flex flex-wrap gap-3">
           <button
             type="button"
             className="btn"
@@ -214,6 +163,14 @@ export default function SettingsScreen() {
             onClick={() => player.gainLevel()}
           >
             <T k="settings.testLevel" />
+          </button>
+          <button
+            type="button"
+            className="btn btn-dark"
+            onClick={() => player.gainRank()}
+            disabled={!rankFor(save.rankPoints).next} // already the top rank
+          >
+            <T k="settings.testRank" />
           </button>
           <button
             type="button"
@@ -239,8 +196,9 @@ export default function SettingsScreen() {
         </div>
         <p className="hint mt-4" aria-live="polite">
           <T k="common.level" values={{ n: levelFor(save.xp).level }} /> ·{" "}
-          {save.flies} <T k="nav.flies" /> · {save.rankPoints}{" "}
-          <T k="profile.rank" />
+          {save.flies} <T k="nav.flies" /> ·{" "}
+          <T text={rankFor(save.rankPoints).rank.name} /> ({save.rankPoints}{" "}
+          <T k="result.rankPoints" />)
         </p>
       </details>
     </div>

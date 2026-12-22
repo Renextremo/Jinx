@@ -3,6 +3,7 @@
 import type { CSSProperties } from "react";
 import type { Look } from "../../lib/catalog";
 import type { MessageKey } from "../../lib/messages";
+import { compareJinxes } from "../../lib/game/tally";
 import type { PlayerView, RoomView, TeamView } from "../../lib/game/types";
 import Frog from "../Frog";
 
@@ -39,6 +40,31 @@ export function opponentOf(view: RoomView, team: TeamView | undefined) {
   const match = stage?.matches.find((entry) => entry.teams.includes(team.id));
   const otherId = match?.teams.find((id) => id !== team.id) ?? null;
   return findTeam(view, otherId);
+}
+
+/* Who would pass if the round ended now: the team with more Jinxes or, with
+   the same number, fewer tries and then the earlier first Jinx. */
+export function isAhead(team: TeamView, other: TeamView | undefined) {
+  if (team.firstJinxAt === null) return false;
+  if (!other || other.firstJinxAt === null) return true;
+  return team.jinxes !== other.jinxes
+    ? team.jinxes > other.jinxes
+    : compareJinxes(team, other) < 0;
+}
+
+/* The match whose results you see when a round ends: your own if it was just
+   decided, otherwise the first one. (After overtime, only the matches that
+   went to overtime are new.) */
+export function tallyMatch(view: RoomView) {
+  const matches = view.stages[view.stageIndex]?.matches ?? [];
+  const overtime = matches.filter((match) => match.overtime);
+  const fresh = overtime.length ? overtime : matches;
+  const team = yourTeam(view);
+  return (
+    fresh.find((match) => !!team && match.teams.includes(team.id)) ??
+    fresh.find((match) => match.teams[1]) ??
+    fresh[0]
+  );
 }
 
 /* How many rounds the tournament has: 8 teams -> 3, 4 teams -> 2. */

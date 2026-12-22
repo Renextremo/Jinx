@@ -15,10 +15,12 @@ import { usePlayer, useText } from "../../lib/player";
 import { playSound } from "../../lib/sound";
 import Frog from "../Frog";
 import FrogPad from "../FrogPad";
+import { PadWaterBack, PadWaterFront } from "./PadWater";
 import { canOpenCard, showPlayerCard } from "../../lib/match";
 import ProfilePicture from "../ProfilePicture";
 import { EnterIcon, SkipIcon } from "../Icons";
 import { layoutCss, SAVED_LAYOUT } from "../../lib/match-layout";
+import { useRoundScreen } from "../../lib/round-screen";
 import T from "../T";
 import {
   FrogFace,
@@ -26,6 +28,7 @@ import {
   roundText,
   clockText,
   findPlayer,
+  isAhead,
   opponentOf,
   yourTeam,
 } from "./shared";
@@ -65,6 +68,7 @@ export const CLOSE_TEXT: Record<0 | 1 | 2, MessageKey> = {
 };
 
 export default function Arena({ view, now, act }: Props) {
+  useRoundScreen(); // on phones, the round fits the screen without scrolling
   const team = yourTeam(view)!;
   const opponent = opponentOf(view, team);
   const partnerId = team.members.find((id) => id !== view.you)!;
@@ -113,12 +117,19 @@ export default function Arena({ view, now, act }: Props) {
     if (team.yourWord) playSound("lock");
   }, [team.yourWord]);
 
+  // In overtime the first Jinx decides it, so after that nobody plays on and
+  // the last seconds are only for celebrating.
+  const mineFirst = team.firstJinxAt;
+  const theirFirst = opponent?.firstJinxAt ?? null;
+  const decided =
+    view.phase === "overtime" && (mineFirst !== null || theirFirst !== null);
+
   const secondsShown = Math.ceil(
     Math.max(0, (view.phaseEndsAt ?? now) - now) / 1000,
   );
   useEffect(() => {
-    if (secondsShown > 0 && secondsShown <= 5) playSound("tick");
-  }, [secondsShown]);
+    if (!decided && secondsShown > 0 && secondsShown <= 5) playSound("tick");
+  }, [secondsShown, decided]);
 
   // If autocorrect fixed your word, remember what you typed, to show it.
   const attemptKey = `${view.gameId}-${view.stageIndex}-${team.attempts.length}-${team.chain}`;
@@ -133,7 +144,7 @@ export default function Arena({ view, now, act }: Props) {
     view.phase === "overtime"
       ? OVERTIME_MS
       : Math.max(1, (view.phaseEndsAt ?? 0) - (view.stageStartedAt ?? 0));
-  const low = msLeft < 10000;
+  const low = msLeft < 10000 && !decided;
 
   /* ---- What the middle says ---------------------------------------------------- */
   const chainSoFar = team.attempts.filter(
@@ -143,29 +154,22 @@ export default function Arena({ view, now, act }: Props) {
   const lastWords = last ? [last.words[view.you], last.words[partnerId]] : [];
 
   /* ---- Where the race stands ---------------------------------------------------- */
-  const mineFirst = team.firstJinxAt;
-  const theirFirst = opponent?.firstJinxAt ?? null;
   const hasBye =
     view.settings.mode === "tournament" && stage.name !== "free" && !opponent;
   let ribbon: { key: MessageKey; help?: MessageKey; red?: boolean } | null =
     null;
-  if (view.phase === "overtime")
+  if (decided)
+    ribbon = {
+      key: mineFirst !== null ? "game.youFirst" : "game.theyFirst",
+      help: "game.resultsSoon",
+      red: mineFirst === null,
+    };
+  else if (view.phase === "overtime")
     ribbon = { key: "game.overtime", help: "game.overtimeHelp", red: true };
   else if (hasBye) ribbon = { key: "game.bye", help: "game.throughHelp" };
-  else if (
-    stage.name !== "free" &&
-    mineFirst !== null &&
-    (theirFirst === null || mineFirst < theirFirst)
-  )
-    ribbon = { key: "game.through", help: "game.throughHelp" };
-  else if (
-    stage.name !== "free" &&
-    theirFirst !== null &&
-    (mineFirst === null || theirFirst < mineFirst)
-  )
-    ribbon = { key: "game.theyFirst", help: "game.theyFirstHelp", red: true };
 
-  const canPlay = team.status === "playing" || team.status === "through";
+  const canPlay =
+    !decided && (team.status === "playing" || team.status === "through");
 
   return (
     <div className="arena is-own">
@@ -208,7 +212,11 @@ export default function Arena({ view, now, act }: Props) {
           </div>
         ) : (
           <div className="race">
-            <RaceSide team={team} view={view} highlight={mineFirst !== null} />
+            <RaceSide
+              team={team}
+              view={view}
+              highlight={isAhead(team, opponent)}
+            />
             <span className="race-vs">
               <T k="game.vs" />
             </span>
@@ -217,7 +225,7 @@ export default function Arena({ view, now, act }: Props) {
                 team={opponent}
                 view={view}
                 right
-                highlight={theirFirst !== null}
+                highlight={isAhead(opponent, team)}
               />
             ) : (
               <span />
@@ -243,6 +251,20 @@ export default function Arena({ view, now, act }: Props) {
           {view.canSkip && <SkipButton onSkip={() => act({ type: "skip" })} />}
         </div>
       )}
+
+      {/* TESTING ONLY (remove before launch): win this match and move on.
+          Only shows on your own computer (see devWin in server.ts). */}
+      {process.env.NODE_ENV === "development" &&
+        (view.phase === "play" || view.phase === "overtime") &&
+        team.status === "playing" && (
+          <button
+            type="button"
+            className="dev-win-btn"
+            onClick={() => act({ type: "devWin" })}
+          >
+            Win match (test)
+          </button>
+        )}
 
       {/* ---- The pond ---- */}
       <div className="scene">
@@ -322,12 +344,6 @@ export default function Arena({ view, now, act }: Props) {
                     className={`history-sep ${!attempt.jinx && attempt.close !== null ? `heat-dot heat-${attempt.close}` : ""}`}
                   >
                     {attempt.jinx ? "★" : "·"}
-                    {/* In colorblind mode, a letter says what the color means. */}
-                    {!attempt.jinx && attempt.close !== null && (
-                      <span className="cb-only text-xs">
-                        {["C", "W", "H"][attempt.close]}
-                      </span>
-                    )}
                   </span>
                   <span className="history-word">
                     {attempt.words[partnerId]}
@@ -431,17 +447,30 @@ function RaceSide({
       <span className="min-w-0">
         {!duo && <span className="race-name block">{team.name[language]}</span>}
         <span className="hint !text-xs">
-          {team.firstJinxAt !== null ? (
-            <T k="game.jinxedAt" values={{ t: clockText(team.firstJinxAt) }} />
-          ) : (
-            <T k="game.noJinxYet" />
-          )}
-          {" · "}
-          <T k="game.tries" values={{ n: team.attempts.length }} />
-          {team.jinxes > 1 && ` · ★${team.jinxes}`}
+          <JinxCount team={team} />
         </span>
       </span>
     </div>
+  );
+}
+
+/* "★2 · first at 0:23 · 5 tries". The number of Jinxes comes first, because
+   that is what decides the round; the time only breaks a tie. */
+export function JinxCount({ team }: { team: TeamView }) {
+  return (
+    <>
+      {team.firstJinxAt !== null ? (
+        <>
+          <b className="jinx-count">★{team.jinxes}</b>
+          {" · "}
+          <T k="game.jinxedAt" values={{ t: clockText(team.firstJinxAt) }} />
+        </>
+      ) : (
+        <T k="game.noJinxYet" />
+      )}
+      {" · "}
+      <T k="game.tries" values={{ n: team.attempts.length }} />
+    </>
   );
 }
 
@@ -494,10 +523,18 @@ export function Actor({
 }) {
   return (
     <div className={`actor is-${side} ${mood ? `is-${mood}` : ""}`}>
-      {bubble ?? <div className="bubble invisible" aria-hidden="true" />}
+      {/* An empty, invisible bubble holds the place. The real one stands on the
+          same spot and only grows upwards, so it never moves the frog. */}
+      <div className="bubble-slot">
+        <div className="bubble invisible" aria-hidden="true" />
+        {bubble}
+      </div>
       <div className="actor-body">
-        {/* The lily pad this frog bought (or the classic one). */}
+        {/* The lily pad this frog bought (or the classic one), lying in the
+            water. */}
+        <PadWaterBack look={look} side={side} />
         <FrogPad padId={look.pad} side={side} className="actor-pad" />
+        <PadWaterFront padId={look.pad} />
         {/* The frog on the left is mirrored so they face each other. */}
         <span className="actor-frog">
           <span className={side === "left" ? "actor-flip" : "block"}>
@@ -539,8 +576,8 @@ function WordInput({
 
   const [word, setWord] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
-  const [shake, setShake] = useState(0);
   const [sending, setSending] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
   const input = useRef<HTMLInputElement>(null);
 
   // Put the cursor in the box as soon as it appears.
@@ -551,6 +588,8 @@ function WordInput({
   async function send(event: React.FormEvent) {
     event.preventDefault();
     if (sending) return;
+    // Pressing the arrow takes the cursor out of the box: put it right back.
+    input.current?.focus({ preventScroll: true });
     setSending(true);
     // Autocorrect: if the word looks like a typo of a word the game knows,
     // lock in the fixed spelling instead (and say so on the bubble).
@@ -559,16 +598,18 @@ function WordInput({
     setSending(false);
     if (error) {
       setProblem(error);
-      setShake((count) => count + 1);
-      // The shake rebuilds the box, so put the cursor back in it.
-      setTimeout(() => input.current?.focus({ preventScroll: true }), 0);
+      // The turned-down word gets selected, so you can type another one right
+      // away and it takes its place.
+      input.current?.focus({ preventScroll: true });
+      input.current?.select();
+      shakeBox(form.current);
     }
   }
 
   return (
     <form
-      key={shake}
-      className={`bubble ${shake ? "is-shake" : ""}`}
+      ref={form}
+      className="bubble"
       onSubmit={send}
     >
       <label className="bubble-label" htmlFor="word-box">
@@ -608,6 +649,19 @@ function WordInput({
         </span>
       )}
     </form>
+  );
+}
+
+/* "Nope": a quick shake of the word box. It is played on the box itself, which
+   stays the same box, so the cursor (and a phone's keyboard) stay in it. */
+function shakeBox(box: HTMLElement | null) {
+  const calm =
+    document.documentElement.dataset.lowPower === "true" ||
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (calm) return;
+  box?.animate(
+    [0, -9, 8, -6, 4, 0].map((x) => ({ transform: `translateX(${x}px)` })),
+    { duration: 400, easing: "ease-in-out" },
   );
 }
 

@@ -2,20 +2,17 @@
 
 import { useEffect, useState } from "react";
 import type { CSSProperties } from "react";
-import { useRouter } from "next/navigation";
-import { callGame, profileOf } from "../lib/game/client";
 import type { MessageKey } from "../lib/messages";
-import { startLoading, stopLoading } from "../lib/nav";
 import { usePlayer } from "../lib/player";
 import Frog from "./Frog";
 import { HatStarIcon } from "./Icons";
-import T, { ChunkyT } from "./T";
+import T from "./T";
 
 /*
  * HowScreen
  * ---------
  * The How to Play page: four steps, a little animated example of a real
- * chain, the ways to play, some tips, and a button to try a practice game.
+ * chain, and the rules.
  *
  * The example is a tiny play: every 1.7 seconds `beat` moves on one step,
  * and the bubbles show whatever that step says.
@@ -28,30 +25,26 @@ const STEPS: { title: MessageKey; body: MessageKey }[] = [
   { title: "how.step4Title", body: "how.step4" },
 ];
 
-/* The example chain, in both languages: ocean/magic -> purple/water -> blue/blue! */
+/* The example chain, in both languages: ocean/space -> star/star! */
 const CHAIN = {
   en: [
-    ["ocean", "magic"],
-    ["purple", "water"],
-    ["blue", "blue"],
+    ["ocean", "space"],
+    ["star", "star"],
   ],
   es: [
-    ["océano", "magia"],
-    ["morado", "agua"],
-    ["azul", "azul"],
+    ["océano", "espacio"],
+    ["estrella", "estrella"],
   ],
 };
-const HEAT: (MessageKey | null)[] = [null, "game.warm", null];
+const HEAT: (MessageKey | null)[] = [null, null];
 
 /* Each attempt takes two beats: "thinking", then "revealed". */
 const BEATS = CHAIN.en.length * 2 + 1;
 
 export default function HowScreen() {
   const save = usePlayer();
-  const router = useRouter();
   const language = save.settings.language;
   const [beat, setBeat] = useState(0);
-  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     const timer = setInterval(
@@ -66,24 +59,6 @@ export default function HowScreen() {
   const words = CHAIN[language][attempt];
   const jinx = revealed && attempt === CHAIN.en.length - 1;
   const previous = attempt > 0 ? CHAIN[language][attempt - 1] : null;
-
-  async function practice() {
-    setBusy(true);
-    startLoading();
-    try {
-      const answer = await callGame({
-        type: "practice",
-        profile: profileOf(save),
-      });
-      router.push(`/room/${answer.code}`);
-    } catch {
-      stopLoading();
-    } finally {
-      // Next.js keeps this page around when you leave it. Turn the button
-      // back on, or it would still be disabled when you come back.
-      setBusy(false);
-    }
-  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -161,58 +136,30 @@ export default function HowScreen() {
         </div>
       </section>
 
-      <div className="grid gap-6 md:grid-cols-2">
-        {/* ---- Ways to play ---- */}
-        <section className="panel">
-          <h2 className="panel-title">
-            <T k="how.modes" />
-          </h2>
-          <ul className="rule-list">
-            {(["how.duo", "how.tournament", "how.ranked"] as MessageKey[]).map(
-              (key) => (
-                <li key={key}>
-                  <HatStarIcon />
-                  <span>
-                    <T k={key} />
-                  </span>
-                </li>
-              ),
-            )}
-          </ul>
-        </section>
-
-        {/* ---- Tips ---- */}
-        <section className="panel">
-          <h2 className="panel-title">
-            <T k="how.tips" />
-          </h2>
-          <ul className="rule-list">
-            {(["how.tip1", "how.tip2", "how.tip3"] as MessageKey[]).map(
-              (key) => (
-                <li key={key}>
-                  <HatStarIcon />
-                  <span>
-                    <T k={key} />
-                  </span>
-                </li>
-              ),
-            )}
-          </ul>
-        </section>
-      </div>
-
-      <div className="flex justify-center">
-        <button
-          type="button"
-          className="push push-xl push-idle"
-          onClick={practice}
-          disabled={busy}
-        >
-          <span className="push-cap">
-            <ChunkyT k="how.tryIt" />
-          </span>
-        </button>
-      </div>
+      {/* ---- Rules ---- */}
+      <section className="panel mx-auto w-full max-w-2xl">
+        <h2 className="panel-title text-center">
+          <T k="how.tips" />
+        </h2>
+        <ul className="rule-list">
+          {(
+            [
+              "how.tip1",
+              "how.tip3",
+              "how.tip4",
+              "how.tip5",
+              "how.tip6",
+            ] as MessageKey[]
+          ).map((key) => (
+            <li key={key}>
+              <HatStarIcon />
+              <span>
+                <T k={key} />
+              </span>
+            </li>
+          ))}
+        </ul>
+      </section>
     </div>
   );
 }

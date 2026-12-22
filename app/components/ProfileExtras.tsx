@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { ACHIEVEMENTS } from "../lib/achievements";
 import type { MessageKey } from "../lib/messages";
-import { dailyGiftFor, usePlayer } from "../lib/player";
+import { usePlayer } from "../lib/player";
 import { CheckIcon, FlyIcon, LockIcon, TrophyIcon } from "./Icons";
 import T from "./T";
 
@@ -18,8 +18,7 @@ import T from "./T";
  */
 
 export function StatsPanel() {
-  const save = usePlayer();
-  const { stats } = save;
+  const { stats } = usePlayer();
   const rows: { label: MessageKey; value: string | number }[] = [
     { label: "stats.games", value: stats.games },
     { label: "stats.wins", value: stats.wins },
@@ -49,12 +48,6 @@ export function StatsPanel() {
           </div>
         ))}
       </dl>
-      <p className="hint mt-4">
-        <T k="daily.title" />:{" "}
-        <T k="daily.streak" values={{ n: save.daily.streak }} />
-        {" · "}
-        <T k="daily.come" values={{ n: dailyGiftFor(save.daily.streak + 1) }} />
-      </p>
     </section>
   );
 }

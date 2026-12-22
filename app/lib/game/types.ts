@@ -27,9 +27,17 @@ export type Mode = "duo" | "tournament";
      intro     showing the bracket before the first stage
      play      a stage is running
      overtime  extra time for matches where no team Jinxed
-     break     results of a stage, before the next one
+     tally     the round is over: each match's Jinxes are added up on screen
+     break     the bracket, before the next stage
      done      the game is over                                          */
-export type Phase = "lobby" | "intro" | "play" | "overtime" | "break" | "done";
+export type Phase =
+  | "lobby"
+  | "intro"
+  | "play"
+  | "overtime"
+  | "tally"
+  | "break"
+  | "done";
 
 export type RoomSettings = {
   mode: Mode;
@@ -56,7 +64,6 @@ export type Profile = {
 export type PublicCard = {
   level: number;
   rankPoints: number;
-  banner: string;
   frame: string;
   friendCode: string; // so they can add you as a friend
   stats: {
@@ -112,7 +119,7 @@ export type StageName = "quarter" | "semi" | "final" | "free";
 
 export type TeamStatus =
   | "playing" // racing in the current stage
-  | "through" // won their match this stage (or got a bye)
+  | "through" // won their match (known when the round ends), or got a bye
   | "waiting" // not playing right now (overtime they are not in)
   | "out"; // knocked out
 
@@ -139,7 +146,29 @@ export type TeamView = {
   rewards: Rewards | null; // set once the team is done
 };
 
-export type MatchReason = "faster" | "only" | "overtime" | "coin" | "bye";
+/* Why a team passed:
+     more      more Jinxes than the other team
+     only      the only team that Jinxed
+     fewerTries   the same number of Jinxes, in fewer tries
+     faster       the same Jinxes and tries, but their first Jinx came earlier
+     overtime     Jinxed first in sudden death
+     points       nobody Jinxed: more points (warm link = 1, hot link = 2)
+     pointsFirst  the same points, but they reached them first
+     wordsFirst   no points either, but they revealed their first words first
+     coin         nobody said a single word, so luck decided
+     bye          they had no opponent
+   (The rules are in tally.ts.)                                            */
+export type MatchReason =
+  | "more"
+  | "only"
+  | "fewerTries"
+  | "faster"
+  | "overtime"
+  | "points"
+  | "pointsFirst"
+  | "wordsFirst"
+  | "coin"
+  | "bye";
 
 export type MatchView = {
   teams: [string, string | null]; // null = no opponent (a bye)
@@ -156,6 +185,7 @@ export type RoomView = {
   phase: Phase;
   phaseEndsAt: number | null; // server time
   stageStartedAt: number | null; // server time
+  tallyStartedAt: number | null; // server time; when the results began
   serverNow: number; // so the browser can line its clock up with the server
   settings: RoomSettings;
   leaderId: string | null;
@@ -168,8 +198,7 @@ export type RoomView = {
   gameId: string; // changes with every new game in the room
   chat: ChatLine[]; // lobby chat, newest last
   practice: boolean; // a practice game against a computer partner
-  vsBots: boolean; // ranked against computer frogs
-  canSkip: boolean; // you may skip to the end of this round (only player, match decided)
+  canSkip: boolean; // you may skip to the end of this round (only player, nothing left to do)
   leaveCost: LeaveCost; // what leaving right now would cost you
   teammateLeft: boolean; // your teammate walked out of this match
 };
@@ -178,21 +207,17 @@ export type RoomView = {
  * What walking out of the game right now would cost:
  *   free     nothing: you are not in a match (lobby, out, or it is over)
  *   game     a casual or practice match: you just lose the game
- *   points   ranked against bots: you lose some rank points
- *   strike   ranked against people: rank points AND a strike
+ *   points   (no longer used)
+ *   strike   ranked: rank points AND a strike
  */
 export type LeaveCost = "free" | "game" | "points" | "strike";
 
-/* Ranked against computer frogs, or against real people only. */
-export type RankedMode = "bots" | "players";
-
 /* What the server answers while you wait in the ranked queue. */
 export type QueueView = {
-  mode: RankedMode;
   found: number; // seats filled so far
   needed: number; // seats in a tournament (16)
   roomCode: string | null; // set once the tournament is ready
-  searching: number; // real players searching in this mode right now
+  searching: number; // real players searching right now
   waitedMs: number; // how long you have been searching
   standing: Standing;
 };

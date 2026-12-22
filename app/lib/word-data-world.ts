@@ -138,7 +138,7 @@ ivory|marfil: elephant|elefante, tusk|colmillo, white|blanco, piano|piano
 food|comida: pizza|pizza, burger|hamburguesa, pasta|pasta, rice|arroz, bread|pan, cheese|queso, chicken|pollo, salad|ensalada, soup|sopa, sandwich|sándwich, taco|taco, sushi|sushi, fries|papas fritas, egg|huevo, meat|carne, fruit|fruta, vegetable|verdura, breakfast|desayuno, lunch|almuerzo, dinner|cena, restaurant|restaurante, eat|comer, hungry|hambre, cook|cocinar, kitchen|cocina
 fruit|fruta: apple|manzana, banana|plátano, orange|naranja, grape|uva, strawberry|fresa, watermelon|sandía, lemon|limón, pineapple|piña, mango|mango, peach|durazno, cherry|cereza, pear|pera, kiwi|kiwi, coconut|coco, blueberry|arándano, melon|melón, lime|lima, plum|ciruela, raspberry|frambuesa, juice|jugo, tree|árbol, sweet|dulce, healthy|saludable
 vegetable|verdura: carrot|zanahoria, potato|papa, tomato|tomate, lettuce|lechuga, onion|cebolla, broccoli|brócoli, corn|maíz, cucumber|pepino, pepper|pimiento, spinach|espinaca, pumpkin|calabaza, garlic|ajo, peas|chícharos, bean|grano, mushroom|hongo, celery|apio, cabbage|col, eggplant|berenjena, salad|ensalada, green|verde, healthy|saludable, garden|jardín
-apple|manzana: red|rojo, tree|árbol, pie|pay, doctor|doctor, teacher|maestro, newton|newton, snow white|blancanieves, juice|jugo, worm|gusano, green|verde, core|corazón de manzana
+apple|manzana: red|rojo, tree|árbol, pie|pay, doctor|doctor, teacher|maestro, isaac newton|isaac newton, snow white|blancanieves, juice|jugo, worm|gusano, green|verde, core|corazón de manzana
 banana|plátano: yellow|amarillo, monkey|mono, peel|cáscara, slip|resbalar, split|banana split, minions|minions, fruit|fruta
 orange|naranja: juice|jugo, vitamin|vitamina, peel|cáscara, citrus|cítrico, florida|florida
 grape|uva: wine|vino, purple|morado, vine|parra, raisin|pasa, bunch|racimo, green|verde
@@ -315,7 +315,7 @@ joke|chiste: laugh|reír, funny|gracioso, dad|papá, clown|payaso
 old|viejo: grandma|abuela, grandpa|abuelo, wrinkles|arrugas, antique|antigüedad, age|edad, wise|sabio
 young|joven: kid|niño, baby|bebé, new|nuevo
 strong|fuerte: muscle|músculo, gym|gimnasio, hulk|hulk, superhero|superhéroe, lift|levantar, ant|hormiga
-smart|inteligente: brain|cerebro, glasses|lentes, einstein|einstein, book|libro, school|escuela, owl|búho
+smart|inteligente: brain|cerebro, glasses|lentes, albert einstein|albert einstein, book|libro, school|escuela, owl|búho
 rich|rico: money|dinero, gold|oro, mansion|mansión, diamond|diamante, yacht|yate, king|rey
 poor|pobre: money|dinero, beggar|mendigo, robin hood|robin hood, empty|vacío
 beautiful|hermoso: flower|flor, princess|princesa, sunset|atardecer, mirror|espejo, rose|rosa
@@ -588,14 +588,14 @@ farmer|granjero: farm|granja, tractor|tractor, cow|vaca, crops|cosecha, hat|somb
 baker|panadero: bread|pan, bakery|panadería, cake|pastel, oven|horno, flour|harina
 butcher|carnicero: meat|carne, knife|cuchillo, shop|tienda
 waiter|mesero: restaurant|restaurante, tip|propina, menu|menú, food|comida, tray|bandeja
-artist|artista: paint|pintura, draw|dibujar, brush|pincel, museum|museo, picasso|picasso, canvas|lienzo
+artist|artista: paint|pintura, draw|dibujar, brush|pincel, museum|museo, pablo picasso|pablo picasso, canvas|lienzo
 painter|pintor: paint|pintura, brush|pincel, wall|pared, artist|artista, ladder|escalera
 singer|cantante: song|canción, microphone|micrófono, music|música, stage|escenario, voice|voz, concert|concierto
 actor|actor: movie|película, hollywood|hollywood, stage|escenario, oscar|óscar, famous|famoso, play|jugar
 dancer|bailarín: ballet|ballet, music|música, stage|escenario, shoe|zapato, dance|bailar
 musician|músico: music|música, guitar|guitarra, band|banda, concert|concierto, instrument|instrumento
 author|autor: book|libro, pen|pluma, story|cuento, novel|novela, write|escribir
-scientist|científico: lab|laboratorio, experiment|experimento, einstein|einstein, smart|inteligente, microscope|microscopio, coat|abrigo, chemistry|química
+scientist|científico: lab|laboratorio, experiment|experimento, albert einstein|albert einstein, smart|inteligente, microscope|microscopio, coat|abrigo, chemistry|química
 engineer|ingeniero: build|construir, bridge|puente, math|matemáticas, train|tren, robot|robot
 magician|mago: rabbit|conejo, hat|sombrero, wand|varita, trick|truco, magic|magia, card|carta, abracadabra|abracadabra
 clown|payaso: circus|circo, funny|gracioso, red nose|nariz roja, balloon|globo, scary|miedo, makeup|maquillaje
@@ -628,7 +628,7 @@ genie|genio: lamp|lámpara, wish|deseo, aladdin|aladino, three|tres, blue|azul, 
 angel|ángel: wings|alas, heaven|cielo, halo|aureola, white|blanco, christmas|navidad, devil|diablo
 elf|elfo: santa|santa, christmas|navidad, ears|orejas, small|pequeño, toy|juguete
 sport|deporte: ball|pelota, team|equipo, game|juego, win|ganar, soccer|fútbol, basketball|baloncesto, run|correr, olympics|olimpiadas, coach|entrenador, score|marcador, stadium|estadio, tennis|tenis, baseball|béisbol, hockey|hockey
-soccer|fútbol: ball|pelota, goal|gol, kick|patear, messi|messi, world cup|mundial, field|cancha, foot|pie, ronaldo|ronaldo, net|red
+soccer|fútbol: ball|pelota, goal|gol, kick|patear, messi|messi, world cup|mundial, field|cancha, foot|pie, cristiano ronaldo|cristiano ronaldo, net|red
 football|fútbol americano: touchdown|touchdown, helmet|casco, america|américa, super bowl|super bowl, quarterback|mariscal de campo, tackle|tacleada
 basketball|baloncesto: hoop|aro, dunk|remojar, bounce|rebotar, nba|nba, court|corte, orange|naranja, jordan|jordan, tall|alto
 baseball|béisbol: bat|murciélago, glove|guante, home run|jonrón, pitcher|lanzador, diamond|diamante, cap|gorra, strike|strike
@@ -638,7 +638,7 @@ hockey|hockey: ice|hielo, puck|disco de hockey, stick|palo, canada|canadá, skat
 volleyball|voleibol: net|red, beach|playa, spike|pincho, ball|pelota, serve|saque
 swim|nadar: pool|piscina, water|agua, ocean|océano, dive|clavado, fish|pez, goggles|gafas
 run|correr: fast|rápido, race|carrera, legs|piernas, shoe|zapato, marathon|maratón, track|pista
-boxing|boxeo: gloves|guantes, ring|anillo, punch|puñetazo, rocky|rocky, fight|pelear
+boxing|boxeo: gloves|guantes, ring|anillo, punch|puñetazo, rocky balboa|rocky balboa, fight|pelear
 karate|karate: belt|cinturón, kick|patear, black|negro, japan|japón, chop|golpe de karate, kid|niño
 skate|patinar: ice|hielo, board|tablero, rink|pista de hielo, roller|patines, park|parque
 surf|surfear: wave|ola, board|tablero, beach|playa, hawaii|hawái, ocean|océano, internet|internet

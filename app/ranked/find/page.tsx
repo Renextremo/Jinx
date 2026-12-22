@@ -4,23 +4,23 @@ import NameGate from "../../components/NameGate";
 import { ChunkyT } from "../../components/T";
 
 /*
- * The page at "/ranked/bots": finding a ranked match against computer frogs.
+ * The page at "/ranked/find": finding a ranked match.
  * Opening it starts the search. The work is in
  * app/components/game/RankedSearch.tsx.
  */
 
 export const metadata: Metadata = {
-  title: "Ranked vs bots",
+  title: "Finding a match",
 };
 
-export default function RankedBotsPage() {
+export default function RankedFindPage() {
   return (
     <main className="page">
       <h1 className="page-title">
         <ChunkyT k="ranked.title" />
       </h1>
       <NameGate>
-        <RankedSearch mode="bots" />
+        <RankedSearch />
       </NameGate>
     </main>
   );

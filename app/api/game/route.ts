@@ -1,4 +1,5 @@
-import { GameError, handle } from "@/app/lib/game/server";
+import { GameError } from "@/app/lib/game/server";
+import { handleShared } from "@/app/lib/game/shared-rooms";
 import { validAction } from "@/app/lib/game/validation";
 
 /*
@@ -6,7 +7,8 @@ import { validAction } from "@/app/lib/game/validation";
  *
  * Every request carries the player's secret token and one action, for
  * example { type: "submit", code: "KQZPM", word: "moon" }. The game logic
- * lives in app/lib/game/server.ts. This file only unpacks the request and
+ * lives in app/lib/game/server.ts, and shared-rooms.ts makes sure every copy
+ * of the server sees the same rooms. This file only unpacks the request and
  * packs up the answer.
  */
 export async function POST(request: Request) {
@@ -26,7 +28,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    return Response.json(handle(token, body.action));
+    return Response.json(await handleShared(token, body.action));
   } catch (error) {
     // Expected problems (wrong code, word already used...) go back to the
     // player as a message. Anything else is a real bug and is re-thrown.

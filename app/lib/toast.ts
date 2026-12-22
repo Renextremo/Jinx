@@ -18,7 +18,7 @@ export type Toast = {
   title: Text;
   body?: Text;
   flies?: number;
-  icon?: "trophy" | "gift" | "star" | "fly";
+  icon?: "trophy" | "gift" | "mission" | "star" | "fly";
 };
 
 type Listener = (toast: Toast) => void;

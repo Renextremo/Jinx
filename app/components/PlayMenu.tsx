@@ -118,16 +118,18 @@ export default function PlayMenu() {
       {/* ---- CASUAL / RANKED ---- */}
       <div className="stage-modes" inert={!open}>
         <div className="modes">
-          <div className="pop" style={{ "--pop-delay": "0.12s" } as CSSProperties}>
-            <Link ref={firstMode} href="/casual" className="push push-mode is-green">
-              <span className="push-cap">
+          {/* The lotus blooms first; then each pad rolls out from behind it. */}
+          <div className="roll roll-left">
+            <Link ref={firstMode} href="/casual" className="pad-mode is-casual">
+              <span className="pad-mode-label">
                 <ChunkyT k="home.casual" />
               </span>
             </Link>
           </div>
-          <div className="pop" style={{ "--pop-delay": "0.2s" } as CSSProperties}>
-            <Link href="/ranked" className="push push-mode is-red">
-              <span className="push-cap">
+          <div className="modes-lotus" aria-hidden="true" />
+          <div className="roll roll-right">
+            <Link href="/ranked" className="pad-mode is-ranked">
+              <span className="pad-mode-label">
                 <ChunkyT k="home.ranked" />
               </span>
             </Link>
@@ -137,7 +139,7 @@ export default function PlayMenu() {
         <button
           type="button"
           className="push push-sm pop"
-          style={{ "--pop-delay": "0.32s" } as CSSProperties}
+          style={{ "--pop-delay": "0.9s" } as CSSProperties}
           onClick={showPlay}
         >
           <span className="push-cap">

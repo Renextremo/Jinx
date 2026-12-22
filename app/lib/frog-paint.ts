@@ -1,30 +1,29 @@
-import { findItem } from "./catalog";
-import type { ClothItem, Look, Pattern, SkinItem } from "./catalog";
+import { COSTUMES, HATS, findItem } from "./catalog";
+import type { ClothItem, Look, SkinItem } from "./catalog";
 
 /*
  * frog-paint.ts
  * -------------
  * Draws the frog onto a <canvas> wearing any color, hat and costume.
  *
- * It works from two pictures made by scripts/prepare-frog.mjs:
- *   /frog/frog.png      the original drawing, background removed
- *   /frog/frog-map.png  says which pixels are skin, hat or costume
+ * The pictures it uses, all the same size so they line up:
+ *   /frog/frog.png          the original drawing, background removed
+ *   /frog/frog-map.png      says which pixels are skin
+ *   /frog/hat-<key>.webp    one finished hat  (see-through around it)
+ *   /frog/robe-<key>.webp   one finished robe (see-through around it)
  *
- * For every pixel it asks the map "what part is this?" and then either
- * copies the drawing as it is, turns the skin to a new color, or paints the
- * cloth with a new color and pattern. The shading of the drawing is kept, so
- * the result still looks like the original art.
+ * First the skin gets its new color, keeping the light and dark of the
+ * drawing. Then the robe and the hat are laid on top. The hats and robes are
+ * drawn by scripts/prepare-clothes.mjs; change a design there.
  */
 
 export const FROG_WIDTH = 579;
 export const FROG_HEIGHT = 706;
 
-/* The numbers stored in the red part of the map. */
+/* The number in the red part of the map that means "skin". */
 const SKIN = 60;
-const HAT = 120;
-const COSTUME = 180;
 
-/* ---- Loading the two pictures (only once) --------------------------------- */
+/* ---- Loading the pictures (each only once) --------------------------------- */
 type Pixels = { art: ImageData; map: ImageData; skinMiddle: number };
 const pixelCache = new Map<number, Promise<Pixels>>();
 
@@ -38,6 +37,21 @@ function loadImage(src: string) {
 }
 
 let images: Promise<[HTMLImageElement, HTMLImageElement]> | null = null;
+
+/* A hat or robe picture. "hat-royal" is hat-royal.webp, and
+   "costume-royal" is robe-royal.webp. */
+const clothes = new Map<string, Promise<HTMLImageElement>>();
+function loadCloth(item: ClothItem) {
+  const file = item.id.replace("costume-", "robe-");
+  let picture = clothes.get(file);
+  if (!picture) {
+    picture = loadImage(`/frog/${file}.webp`);
+    clothes.set(file, picture);
+    // If it failed (no internet for a moment), try again next time.
+    picture.catch(() => clothes.delete(file));
+  }
+  return picture;
+}
 
 /* Gets the pixels of both pictures, shrunk to `scale` (1 = full size).
    The result is remembered, so each size is only worked out one time.       */
@@ -135,66 +149,6 @@ const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
 const lightOf = (data: Uint8ClampedArray, i: number) =>
   (0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]) / 255;
 
-/* Turns a distance from an edge into a soft 0-to-1 step, so pattern edges
-   are smooth instead of jagged.                                             */
-const soft = (distance: number) => clamp01(distance / 1.6 + 0.5);
-
-/* ---- Patterns ---------------------------------------------------------------
-   Each pattern answers one question for a pixel at (x, y): "how much of the
-   pattern color goes here?" from 0 (none) to 1 (all).
-   x and y are measured in pixels of the full-size drawing.                  */
-/* A repeating on/off band. `position` is how far along we are, `period` is
-   the width of one on+off pair, and `sharpness` tunes the edge softness.    */
-function band(position: number, period: number, sharpness = 1) {
-  const half = period / 2;
-  const p = ((position % period) + period) % period;
-  return p < half
-    ? soft(Math.min(p, half - p) * sharpness)
-    : soft(-Math.min(p - half, period - p) * sharpness);
-}
-
-const PATTERNS: Record<
-  Exclude<Pattern, "stars">,
-  (x: number, y: number) => number
-> = {
-  plain: () => 0,
-
-  // Diagonal bands.
-  stripes: (x, y) => band(x + y, 46, Math.SQRT1_2),
-
-  // Level bands.
-  hoops: (_x, y) => band(y, 52),
-
-  // Polka dots, with every other row shifted sideways.
-  dots: (x, y) => {
-    const gap = 44;
-    const row = Math.round(y / gap);
-    const shift = row % 2 === 0 ? 0 : gap / 2;
-    const centerX = Math.round((x - shift) / gap) * gap + shift;
-    const centerY = row * gap;
-    return soft(11 - Math.hypot(x - centerX, y - centerY));
-  },
-
-  // A checkerboard.
-  checks: (x, y) => {
-    const size = 30;
-    const fx = ((x % (size * 2)) + size * 2) % (size * 2);
-    const fy = ((y % (size * 2)) + size * 2) % (size * 2);
-    const toEdgeX = Math.min(fx % size, size - (fx % size));
-    const toEdgeY = Math.min(fy % size, size - (fy % size));
-    const filled = fx < size !== fy < size;
-    const toEdge = Math.min(toEdgeX, toEdgeY);
-    return filled ? soft(toEdge) : soft(-toEdge);
-  },
-
-  // Bands that go up and down like teeth.
-  zigzag: (x, y) => {
-    const tooth = 40;
-    const wave = Math.abs((((x % tooth) + tooth) % tooth) - tooth / 2);
-    return band(y + wave, 50, 0.8);
-  },
-};
-
 /* ---- The painter ----------------------------------------------------------- */
 export function isOriginalLook(look: Look) {
   const skin = findItem(look.skin) as SkinItem | undefined;
@@ -212,14 +166,14 @@ export function isOriginalLook(look: Look) {
  */
 /* Finished paintings, remembered so the same frog is never painted twice.
    (Going back and forth in the shop would otherwise repaint every time.)  */
-const painted = new Map<string, ImageData>();
+const painted = new Map<string, HTMLCanvasElement>();
 const PAINTED_LIMIT = 120;
 const paintVersion = new WeakMap<HTMLCanvasElement, number>();
 
-function show(canvas: HTMLCanvasElement, image: ImageData) {
-  canvas.width = image.width;
-  canvas.height = image.height;
-  canvas.getContext("2d")!.putImageData(image, 0, 0);
+function show(canvas: HTMLCanvasElement, picture: HTMLCanvasElement) {
+  canvas.width = picture.width;
+  canvas.height = picture.height;
+  canvas.getContext("2d")!.drawImage(picture, 0, 0);
 }
 
 export async function paintFrog(
@@ -233,7 +187,11 @@ export async function paintFrog(
   const remembered = painted.get(key);
   if (remembered) return show(canvas, remembered);
 
-  const { art, map, skinMiddle } = await getPixels(scale);
+  // An unknown hat or robe (from an old save) falls back to the first one.
+  const hat = (findItem(look.hat) ?? HATS[0]) as ClothItem;
+  const costume = (findItem(look.costume) ?? COSTUMES[0]) as ClothItem;
+  const [{ art, map, skinMiddle }, robePicture, hatPicture] =
+    await Promise.all([getPixels(scale), loadCloth(costume), loadCloth(hat)]);
   // A newer outfit may have been selected while the pictures loaded.
   if (paintVersion.get(canvas) !== version) return;
   const ready = painted.get(key);
@@ -242,8 +200,6 @@ export async function paintFrog(
   const height = art.height;
 
   const skin = findItem(look.skin) as SkinItem | undefined;
-  const hat = findItem(look.hat) as ClothItem | undefined;
-  const costume = findItem(look.costume) as ClothItem | undefined;
 
   const repaintSkin =
     !!skin &&
@@ -252,18 +208,6 @@ export async function paintFrog(
   const [skinHue, skinSat, skinLight] = skin
     ? rgbToHsl(...hexToRgb(skin.swatch))
     : [0, 0, 0];
-  const hatPaint =
-    hat && !hat.original
-      ? { ...hat, baseRgb: hexToRgb(hat.base), accentRgb: hexToRgb(hat.accent) }
-      : null;
-  const costumePaint =
-    costume && !costume.original
-      ? {
-          ...costume,
-          baseRgb: hexToRgb(costume.base),
-          accentRgb: hexToRgb(costume.accent),
-        }
-      : null;
 
   const result = new ImageData(width, height);
   const from = art.data;
@@ -290,30 +234,6 @@ export async function paintFrog(
             ? skinLight * shade * 2
             : skinLight + (1 - skinLight) * (shade - 0.5) * 2 * 0.9;
         [r, g, b] = hslToRgb(skinHue, skinSat, clamp01(light));
-      } else if (
-        (part === HAT && hatPaint) ||
-        (part === COSTUME && costumePaint)
-      ) {
-        // Cloth: pick the main or pattern color, then put the shading back.
-        const paint = part === HAT ? hatPaint! : costumePaint!;
-        const amount =
-          paint.pattern === "stars"
-            ? info[i + 2] / 255 // the blue channel holds the original stars
-            : PATTERNS[paint.pattern](x / scale, y / scale);
-        const shade = info[i + 1] / 255; // the green channel holds the shading
-
-        const mix = (channel: number) => {
-          const color =
-            paint.baseRgb[channel] * (1 - amount) +
-            paint.accentRgb[channel] * amount;
-          // Below 0.5 the pixel is in shadow, above 0.5 it is a highlight.
-          return shade <= 0.5
-            ? color * shade * 2
-            : color + (255 - color) * (shade - 0.5) * 2;
-        };
-        r = mix(0);
-        g = mix(1);
-        b = mix(2);
       }
 
       to[i] = r;
@@ -323,8 +243,17 @@ export async function paintFrog(
     }
   }
 
-  painted.set(key, result);
+  const picture = document.createElement("canvas");
+  picture.width = width;
+  picture.height = height;
+  const context = picture.getContext("2d")!;
+  context.putImageData(result, 0, 0);
+  context.imageSmoothingQuality = "high";
+  context.drawImage(robePicture, 0, 0, width, height);
+  context.drawImage(hatPicture, 0, 0, width, height);
+
+  painted.set(key, picture);
   if (painted.size > PAINTED_LIMIT)
     painted.delete(painted.keys().next().value!);
-  show(canvas, result);
+  show(canvas, picture);
 }
